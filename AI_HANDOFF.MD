@@ -14,11 +14,15 @@ parts were removed. If files like `useLiveSync.ts` or `SetlistManager.tsx` exist
 experiments, not as the live app, and check with Tim before building on them.
 
 ## 0. Branches and delivery
-- Work is split across `chatgpt-dev`, `claude-dev` and `codex-dev`; production is `main`. ChatGPT changes are made on
-  `chatgpt-dev` and are not merged into `main` unless Tim explicitly asks. Branch previews use their own GitHub Pages paths.
+- Work is split across `chatgpt-dev`, `claude-dev` and `codex-dev`; production is `main`. Each assistant's changes are made
+  on its own branch and merged into `main` by pull request only when Tim asks. On 27 November 2026 `main` (at `3c17e0e`)
+  already contained everything on `chatgpt-dev` and `codex-dev`, and `claude-dev` differed only by a merge commit. Bring the
+  working branch up to date with `main` before starting new work. Branch previews use their own GitHub Pages paths.
 - Always start from the current repository files, never from an older upload or a copy kept in a chat project: those copies
   have been stale before (`index.html` and the docs). If the current file is not available, ask for it.
-- Repository files use Windows (CRLF) line endings. Keep them when editing and check the diff shows only the intended lines.
+- Files are stored in the repository with LF line endings (checked on 27 November 2026 for `app/index.html`, the docs and
+  the offline modules); on Windows, Git may show CRLF in a working copy. Keep each file's existing line endings when editing
+  and check the diff shows only the intended lines.
 - Tim uploads files through GitHub's web interface and runs SQL in the Supabase SQL Editor.
 
 ## 1. What exists
@@ -63,6 +67,14 @@ iPhone and Android, small-phone layout, two-pane or one-pane layout on wide scre
   row (phone, one pane) or empties the right-hand panel (two panes). Look up, History, Remove and Delete stay below the fields.
 - **Reason-only notes (SQL v15):** a reason typed with no other change is sent as a `note` item through the offline queue to
   `add_song_note(song, note)`, which adds a new History entry ("Note added") without touching the song or rewriting history.
+- **Queue support for reason-only notes (fixed 26 November 2026, commit `7e90b7d`):** after the Codex offline modules were
+  merged, `app/offline-queue.mjs` accepted only its own item types, so a `note` item was rejected. It now accepts `note` (a
+  song id and non-empty text are required), with three tests in `test/offline-queue.test.mjs`. A stale duplicate of that test
+  file in the published `app/` folder (`app/offline-queue.test.mjs`) was removed in the same commit. SQL v17, which is applied
+  on the live database, redefines `apply_offline_operation` and keeps its `note` branch. Not tested: a reason-only note synced
+  against the live database from a real device.
+- **Add Song dialog:** Create a new song is the first thing in the dialog, above the search box and the song list (commit
+  `b9b2025`, merged in PR #20). Nothing else in the dialog changed. Not tested on real devices.
 - The GetSongBPM link was removed from the footer while no key is in use.
 
 ## 3. State of the work
@@ -94,6 +106,9 @@ iPhone and Android, small-phone layout, two-pane or one-pane layout on wide scre
 9b. Check the pinned Close and Save bar on real devices: that it sticks under the top bar on a phone (including iPhone), in one pane and in two panes, and does not clash with the metronome bar.
 10. Confirm that a reason typed WITH a change shows in History on the real database (the History trigger may have lost the copy in a later SQL file), and investigate why one save writes two History rows for the same song a fraction of a second apart. The three read-only queries are in the roadmap, item 15.
 11. Update `docs/tester-guide.md` and `docs/go-live-checklist.md`: they still say instrument roles are chosen in the menu.
+12. Tidy the published `app/` folder. `app/index.html.codex-before-auth-fix` is a backup copy of an older page, and everything
+    in `app/` is public. `app/setlist-pwa-v2/index.html` is the redirect from the old address and should stay. Move or delete
+    the backup only when Tim agrees.
 
 ## 5. Things learned the hard way
 - Use `@supabase/supabase-js@2` from the CDN. An older pinned version rejected the newer `sb_publishable_` keys and
@@ -117,7 +132,7 @@ iPhone and Android, small-phone layout, two-pane or one-pane layout on wide scre
 - Chrome on a laptop had its own volume set to zero in the system mixer, which looked like an app bug.
 - Reading a repo file in Python text mode turns CRLF into LF without warning. Open with `newline=''` (or in binary) so the file keeps its line endings.
 - The History trigger ignores an update where only `songs.change_note` changed, so a reason alone is never logged by it. Use `add_song_note` (SQL v15) for that, and never rewrite earlier History entries.
-- Two branches change the offline code in the single `index.html` (this one added the `note` queue item; Codex has offline changes with SQL v14). A merge on GitHub can silently keep one version of a changed function. Read the queue, `runOp`, `flush` and the cached reads after merging, and test offline editing again.
+- The offline code was changed on two branches (this one added the `note` queue item; Codex added SQL v14 and split the offline logic into modules). A merge on GitHub can silently keep one version of a changed function, and after the merge the queue module did reject `note` until it was fixed in `7e90b7d`. Both branches are now in `main`. After any future merge, read the queue, `runOp`, `flush` and the cached reads, run `node --test test/*.test.mjs`, and test offline editing again.
 - Everything in `app/` is public.
 - Testing available to the assistant: an in-memory Postgres (PGlite) with a stand-in for Supabase auth for SQL and row-level
   security, and a simulated browser (jsdom) with a stand-in database for page logic. There is no real browser, phone, tablet or
@@ -148,6 +163,14 @@ Web address and hosting (GitHub Pages, or a new domain), same-field conflict rul
 - Whether other instrument roles also want the time signature displayed in gig mode.
 
 ## 8. Phase 1 offline audit (2026-11-19)
+Status note (27 November 2026): the offline audit and the Phase 1 and Phase 2A work described in this section and the
+sections after it were done on `codex-dev` and are now in `main`; `codex-dev` has no commits that `main` lacks. The text is
+kept as the record of what was audited and built at the time, and the commit hashes refer to `codex-dev`. Statements that the
+v14 migration is not applied to Supabase were true on 21 November 2026. SQL v17 also creates the offline receipts table
+(`create table if not exists`) and redefines the idempotency RPC, and v17 was run successfully on 27 November 2026, so the
+live database should now have those objects; whether v14 itself was run separately is not recorded. The integration test
+`test/offline-idempotency.sql` has still not been run. Browser, device and live-Supabase behaviour is still unverified unless
+a later line says otherwise.
 Audited on `codex-dev` at `f37bf91` after fetching `origin/main`, `origin/claude-dev` and `origin/codex-dev`.
 No application code or Supabase configuration was changed, and no device tests were run. The current implementation
 and proposed next steps are documented in the Offline section of `docs/architecture.md` and in the Phase 1 entry in
