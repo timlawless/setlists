@@ -1581,14 +1581,14 @@ function drawLyr(art) {
 let listenResults = [];
 function drawListenMenu(art) {
   const ul = art.querySelector('[data-listen]'); if (!ul) return;
-  ul.innerHTML = '<li><button type="button" data-a="listenfind" data-provider="youtube">Search YouTube</button></li><li><button type="button" data-a="listenfind" data-provider="spotify">Search Spotify</button></li>';
+  ul.innerHTML = '<li><button type="button" data-a="listenfind" data-provider="both">Lookup song link (YouTube + Spotify)</button></li>';
 }
 function drawListenResults(art, provider, note = '') {
   const ul = art.querySelector('[data-listen]'); if (!ul) return;
   const rows = listenResults.map((c, k) => `<li><span>${esc(c.title)}<br><small>${esc(c.artist || '')}${c.detail ? ' · ' + esc(c.detail) : ''}</small></span><span><a href="${esc(c.url)}" target="_blank" rel="noopener">Open</a> <button type="button" data-a="listenuse" data-k="${k}">Use</button></span></li>`);
   ul.innerHTML = (note ? `<li><small>${esc(note)}</small></li>` : '') + rows.join('') + (rows.length ? '<li><small>Check the recording with Open, then choose Use. The link is filled in but not saved until you tap Save changes.</small></li>' : '<li><small>No matching recordings found. Try a more specific title or artist.</small></li>');
 }
-async function findListen(art, provider) {
+async function findListen(art, provider = 'both') {
   const ul = art.querySelector('[data-listen]'); if (!ul) return;
   const val = (k) => art.querySelector(`[data-f="${k}"]`)?.value.trim() || '';
   const title = val('title'), artist = val('artist');
@@ -1601,7 +1601,7 @@ async function findListen(art, provider) {
     listenResults = (data?.candidates || []).map((c) => ({ ...c, url: cleanLink(c.url) })).filter((c) => c.url);
     drawListenResults(art, provider, data?.note || '');
   } catch {
-    drawListenResults(art, provider, 'Specific recording lookup is unavailable right now. Try again when online.');
+    drawListenResults(art, provider, 'Song lookup is unavailable right now. Try again when online.');
   }
 }
 async function findLyrics(art) {
