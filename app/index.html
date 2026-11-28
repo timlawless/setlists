@@ -1520,7 +1520,7 @@ function detail(s, compact) { // compact is the wide-screen right-hand panel: sh
   const notes = `<label>Notes<textarea data-f="notes" rows="${compact ? 1 : 3}"${compact ? ' class="grow"' : ''}${dis}>${esc(s.notes)}</textarea></label>`;
   const reason = ro ? '' : `<label>Reason for this change (optional, shown in History)<input data-r="reason" placeholder="e.g. Band plays it faster live"></label>`;
   const lyricsBlk = `${lk('lyrics_url', 'Lyrics link (for example Ultimate Guitar)', true)}${ro ? '' : `<div class="btns"><button data-a="lyrfind">Find lyrics link</button></div><ul data-lyr></ul>`}`;
-  const listenBlk = `${lk('youtube_url', 'YouTube link', true)}${lk('spotify_url', 'Spotify link', true)}${lk('moises_url', "Moises link (the band's own or edited version, if you have one)", true)}<small>Moises links are pasted by hand: the app cannot look inside your Moises library.</small>`;
+  const listenBlk = `${lk('youtube_url', 'Listen', true)}<small>Paste a YouTube, Spotify or Moises link here.</small>${ro ? '' : '<div class="btns"><button type="button" data-a="listenmenu">Lookup</button></div><ul data-listen></ul>'}`;
   const buttons = `<div class="btns">${ro ? '' : '<button data-a="lookup">Look up key and BPM</button>'}<button data-a="hist">History</button>${ro ? '' : `<button data-a="remove">Remove from setlist</button><button data-a="delsong">Delete song</button>`}</div>`;
   const actbar = `<div class="actbar"><button type="button" data-a="close">✕ Close</button>${ro ? '' : '<button type="button" data-a="save" class="primary">Save changes</button>'}</div>`; // pinned to the top of the details, so Close and Save are always in reach
   const note = ro ? '<small>You have view-only access in this band.</small>' : '<small>Changes apply to this song in every setlist.</small>';
@@ -1577,6 +1577,32 @@ function drawLyr(art) {
   const have = cur ? `<li><span>Your current link<br><small>${esc(hostOf(cur) || cur)}</small></span><span>${safe(cur) ? `<a href="${esc(cur)}" target="_blank" rel="noopener">Open</a> ` : ''}<button data-a="lyrclear">Remove</button></span></li>` : '';
   ul.innerHTML = (lyr.note ? `<li><small>${esc(lyr.note)}</small></li>` : '') + found.join('') + search.join('') + have
     + '<li><small>Use saves the link straight away. Open a link to check it is the right song. The app only suggests links and never copies lyrics.</small></li>';
+}
+let listenResults = [];
+function drawListenMenu(art) {
+  const ul = art.querySelector('[data-listen]'); if (!ul) return;
+  ul.innerHTML = '<li><button type="button" data-a="listenfind" data-provider="youtube">Search YouTube</button></li><li><button type="button" data-a="listenfind" data-provider="spotify">Search Spotify</button></li>';
+}
+function drawListenResults(art, provider, note = '') {
+  const ul = art.querySelector('[data-listen]'); if (!ul) return;
+  const rows = listenResults.map((c, k) => `<li><span>${esc(c.title)}<br><small>${esc(c.artist || '')}${c.detail ? ' · ' + esc(c.detail) : ''}</small></span><span><a href="${esc(c.url)}" target="_blank" rel="noopener">Open</a> <button type="button" data-a="listenuse" data-k="${k}">Use</button></span></li>`);
+  ul.innerHTML = (note ? `<li><small>${esc(note)}</small></li>` : '') + rows.join('') + (rows.length ? '<li><small>Check the recording with Open, then choose Use. The link is filled in but not saved until you tap Save changes.</small></li>' : '<li><small>No matching recordings found. Try a more specific title or artist.</small></li>');
+}
+async function findListen(art, provider) {
+  const ul = art.querySelector('[data-listen]'); if (!ul) return;
+  const val = (k) => art.querySelector(`[data-f="${k}"]`)?.value.trim() || '';
+  const title = val('title'), artist = val('artist');
+  if (!title) return say('Type a title first');
+  ul.innerHTML = '<li><small>Searching…</small></li>';
+  listenResults = [];
+  try {
+    const { data, error } = await sb.functions.invoke('find-listen-link', { body: { title, artist, provider } });
+    if (error) throw error;
+    listenResults = (data?.candidates || []).map((c) => ({ ...c, url: cleanLink(c.url) })).filter((c) => c.url);
+    drawListenResults(art, provider, data?.note || '');
+  } catch {
+    drawListenResults(art, provider, 'Specific recording lookup is unavailable right now. Try again when online.');
+  }
 }
 async function findLyrics(art) {
   const ul = art.querySelector('[data-lyr]'); if (!ul) return;
@@ -1698,7 +1724,7 @@ const autosavedLinkNotices = Object.create(null);
 $('split').onclick = async (e) => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
   const art = b.closest('article'), id = art.dataset.id, sid = art.dataset.sid, i = items.findIndex((x) => x.id === id), a = b.dataset.a;
-  if (['up', 'down', 'save', 'remove', 'delsong', 'lookup', 'sfget', 'usematch', 'addlink', 'dellink', 'lyrfind', 'lyruse', 'lyrclear', 'proguse', 'progremove'].includes(a) && !canEdit()) return say('You have view-only access in this band');
+  if (['up', 'down', 'save', 'remove', 'delsong', 'lookup', 'sfget', 'usematch', 'addlink', 'dellink', 'lyrfind', 'lyruse', 'lyrclear', 'proguse', 'progremove', 'listenmenu', 'listenfind', 'listenuse'].includes(a) && !canEdit()) return say('You have view-only access in this band');
   try {
     if (a === 'toggle') { paneClosed = false; openId = dual() ? sid : openId === sid ? null : sid; render(); }
     else if (a === 'close') { // two panes: the right-hand panel empties; otherwise the row folds up and comes back into view
@@ -1715,6 +1741,14 @@ $('split').onclick = async (e) => {
       art.querySelectorAll('textarea.grow').forEach(grow); setView(sid, v);
     }
     else if (a === 'progfind') { await drawProg(art); }
+    else if (a === 'listenmenu') { drawListenMenu(art); }
+    else if (a === 'listenfind') { await findListen(art, b.dataset.provider); }
+    else if (a === 'listenuse') {
+      const c = listenResults[+b.dataset.k]; if (!c) return;
+      const box = art.querySelector('[data-f="youtube_url"]'), current = box.value.trim();
+      if (current && current !== c.url && !confirm(`Replace the current Listen link?\\n\\nCurrent: ${current}\\nNew: ${c.url}`)) return;
+      box.value = c.url; say('Listen link filled in. Tap Save changes to keep it.');
+    }
     else if (a === 'proguse') {
       const url = cleanLink(b.dataset.url || ''); if (!url) return;
       const bass = art.querySelector('[data-pl]:not([hidden])')?.dataset.pl === 'bass', field = bass ? 'bassline_url' : 'chords_url', what = bass ? 'bass line' : 'chords';
@@ -1737,14 +1771,14 @@ $('split').onclick = async (e) => {
     else if (a === 'save') {
       const p = {}; art.querySelectorAll('[data-f]').forEach((el) => (p[el.dataset.f] = el.value.trim()));
       if (!p.title) return say('A title is needed');
-      const sp = linkIn(p.spotify_url), mo = linkIn(p.moises_url);
-      if (sp.bad || mo.bad) return say(`That does not look like a web link. Check the ${sp.bad ? 'Spotify' : 'Moises'} link.`);
+      const listen = linkIn(p.youtube_url);
+      if (listen.bad) return say('That does not look like a valid web link. Check the Listen link.');
       const chordPaste = asUrl(p.chords), bassPaste = asUrl(p.root_notes);
       if ((chordPaste && !cleanLink(chordPaste)) || (bassPaste && !cleanLink(bassPaste))) return say('That does not look like a valid web link.');
       const chordUrl = chordPaste ? cleanLink(chordPaste) : (p.chords_url ? cleanLink(p.chords_url) || null : null), bassUrl = bassPaste ? cleanLink(bassPaste) : (p.bassline_url ? cleanLink(p.bassline_url) || null : null);
       if (chordPaste && p.chords_url && cleanLink(chordPaste) !== cleanLink(p.chords_url) && !confirm(`Replace the saved chords link?\n\nCurrent: ${p.chords_url}\nNew: ${cleanLink(chordPaste)}`)) return;
       if (bassPaste && p.bassline_url && cleanLink(bassPaste) !== cleanLink(p.bassline_url) && !confirm(`Replace the saved bass line link?\n\nCurrent: ${p.bassline_url}\nNew: ${cleanLink(bassPaste)}`)) return;
-      const nv = { title: p.title, artist: p.artist, version_label: p.version_label, time_signature: p.time_signature || '4/4', bpm: +p.bpm || null, musical_key: p.musical_key || null, chords: chordPaste ? '' : p.chords, root_notes: bassPaste ? '' : p.root_notes, chords_url: chordUrl, bassline_url: bassUrl, notes: p.notes, song_structure: p.song_structure, lyrics_url: norm(p.lyrics_url), youtube_url: norm(p.youtube_url), spotify_url: sp.v, moises_url: mo.v, ...(art.dataset.ref ? { catalog_ref: art.dataset.ref } : {}) };
+      const nv = { title: p.title, artist: p.artist, version_label: p.version_label, time_signature: p.time_signature || '4/4', bpm: +p.bpm || null, musical_key: p.musical_key || null, chords: chordPaste ? '' : p.chords, root_notes: bassPaste ? '' : p.root_notes, chords_url: chordUrl, bassline_url: bassUrl, notes: p.notes, song_structure: p.song_structure, lyrics_url: norm(p.lyrics_url), youtube_url: listen.v, ...(art.dataset.ref ? { catalog_ref: art.dataset.ref } : {}) };
       const song = items[i].songs, set = {}, base = {};
       const legacyChord = !song.chords_url ? asUrl(song.chords) : '', legacyBass = !song.bassline_url ? asUrl(song.root_notes) : '';
       Object.keys(nv).forEach((k) => {
@@ -1782,7 +1816,7 @@ $('split').onclick = async (e) => {
         must(sb.from('band_members').select('user_id,profiles(display_name)').eq('band_id', bandId)),
       ]);
       const who = Object.fromEntries(mem.map((m) => [m.user_id, m.profiles?.display_name || 'Someone']));
-      const LABEL = { title: 'title', artist: 'artist', version_label: 'version', bpm: 'BPM', musical_key: 'key', time_signature: 'time signature', chords: 'chords', root_notes: 'root notes', chords_url: 'Guitar chords link', bassline_url: 'Bass line link', notes: 'notes', song_structure: 'structure', lyrics_url: 'lyrics link', youtube_url: 'YouTube link', spotify_url: 'Spotify link', moises_url: 'Moises link', deleted_at: 'deleted' };
+      const LABEL = { title: 'title', artist: 'artist', version_label: 'version', bpm: 'BPM', musical_key: 'key', time_signature: 'time signature', chords: 'chords', root_notes: 'root notes', chords_url: 'Guitar chords link', bassline_url: 'Bass line link', notes: 'notes', song_structure: 'structure', lyrics_url: 'lyrics link', youtube_url: 'Listen link', deleted_at: 'deleted' };
       const short = (v) => { const t = v == null || v === '' ? 'empty' : String(v); return t.length > 30 ? t.slice(0, 30) + '…' : t; };
       const diff = (r) => {
         if (r.op === 'INSERT') return 'Song added';
