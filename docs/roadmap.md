@@ -26,7 +26,7 @@ The earlier plan is kept below (steps 1 to 7) with the outcome of each step, so 
 - [x] Interactive prototype (`prototype/`): bands, several setlists per band, song editing and reordering, original
       key/tempo with a version picker, YouTube link, lyrics link and lyrics text, sheet music and tab links, change
       history with restore, offline demo, light and dark themes, metronome with sound and flash.
-- [x] `core/`: change history, offline queue, metronome scheduler and flash rule, link cleaner, sheet music link list. 23 tests.
+- [x] `core/`: change history, offline queue, metronome scheduler and flash rule, link cleaner, sheet music link list. 23 tests. The offline modules in `app/` have their own 54 Node tests in `test/` (`node --test test/*.test.mjs`).
 - [x] Architecture notes and decisions.
 - [x] Repo on GitHub.
 - [x] PWA test page and device tests (Android phone and tablet; iPhone browser and home-screen app).
@@ -101,8 +101,8 @@ The earlier plan is kept below (steps 1 to 7) with the outcome of each step, so 
 8. **Lyrics link suggestions (awaiting review).** The secret `GENIUS_ACCESS_TOKEN` is already saved in Supabase. When approved: deploy the new Edge Function `find-lyrics-link` from `sql/find-lyrics-link.ts` (Verify JWT off, like `lookup-song`), then upload `app/index.html`. Test on real devices: Find lyrics link for a song you know, check the Genius page is the right song, Use then Save, try it on a song that already has a link (it must ask before replacing), Remove then Save, and try the search links. The Genius API terms have been read: no link back or credit is needed, so the footer stays as it is.
 9. **Another lookup source (waiting).** Song Finder is the only source in use. A second source for songs Song Finder cannot find
    needs the current `lookup-song` code from `sql/` in the repository, which has not been reviewed yet.
-10. **Separate progression links (built on `chatgpt-dev`, awaiting SQL).** Run `sql/schema_v17_progression_links.sql` in the Supabase SQL Editor before testing the new page. It adds `chords_url` and `bassline_url`, moves existing HTTP(S) URLs out of `chords` and `root_notes` without discarding typed notes, and updates the offline RPC's allowed fields. Then test: an old link still opens, Use adds/replaces the separate link without touching notes, Remove link clears only the link, manually pasting a URL into the text box moves it to the link field on Save, Gig Mode shows Open, and an offline edit to notes syncs without losing either field.
-10. **Guitar or bass view and progression links (reported working by Tim; real-device checks still to do).** SQL v11 (`sql/schema_v11_song_views.sql`) and the new `app/index.html`
+10a. **Separate progression links (SQL v17 applied; page merged into `main`; real-device checks still to do).** `sql/schema_v17_progression_links.sql` was run successfully on the live Supabase database on 27 November 2026 and does not need running again. It adds `chords_url` and `bassline_url`, moves existing HTTP(S) URLs out of `chords` and `root_notes` without discarding typed notes, and updates the offline RPC's allowed fields. Then test: an old link still opens, Use adds/replaces the separate link without touching notes, Remove link clears only the link, manually pasting a URL into the text box moves it to the link field on Save, Gig Mode shows Open, and an offline edit to notes syncs without losing either field.
+10b. **Guitar or bass view and progression links (reported working by Tim; real-device checks still to do).** SQL v11 (`sql/schema_v11_song_views.sql`) and the new `app/index.html`
     are built. When approved: run SQL v11 in the Supabase SQL Editor first, then upload `app/index.html`, leave `config.js`
     alone. Test on real devices: the switch in the right-hand panel and in the phone layout; a bassist defaults to Bass line and
     everyone else to Guitar chords; switch a song on one device and see it on another after reopening the band; Find link opens a
@@ -137,7 +137,7 @@ The earlier plan is kept below (steps 1 to 7) with the outcome of each step, so 
     song, type a reason, tap Save changes, then tap History: a "Note added" entry shows the reason and your name; a change plus a reason
     still shows the reason on the change; a viewer has no reason box. If a reason typed WITH a change still does not appear in History,
     run the three read-only queries I gave (the History trigger's code, songs.change_note and change_log.reason) and paste the results.
-    Note: the Codex branch has SQL v14 and `index.html` changes for a better offline experience. Before merging, compare the offline queue code in the two `index.html` files (see the handoff, task 12).
+    Note: the Codex offline work (SQL v14 and the offline modules in `app/`) is now merged into `main`. The merge exposed that the queue module rejected the `note` item used for reason-only notes; this is fixed in commit `7e90b7d` (see backlog 38). Still to confirm: a reason-only note syncing from a real device against the live database.
 16. **Pinned Close and Save bar (awaiting review).** One new `app/index.html`, no SQL. Upload it and leave `config.js` alone. Test on real devices:
     the bar with Close and Save changes sits at the top of the song details and stays in view while you scroll a long song, on a phone,
     on a tablet or laptop in two panes, and in one pane; it is not hidden behind the top bar; Save in the bar saves; Close folds the row
@@ -194,7 +194,7 @@ The earlier plan is kept below (steps 1 to 7) with the outcome of each step, so 
       equal/missing timestamps and report it in Sync. Quarantine divergent duplicate payloads while verifying the chosen
       operation and retained copy. Validate IndexedDB ownership metadata before user filtering. Browser-native IndexedDB
       and device behavior remain unverified.
-- [ ] **Phase 2A.3 – Reliable synchronization.** Implementation is committed on `codex-dev`: FIFO durable queue,
+- [ ] **Phase 2A.3 – Reliable synchronization.** Implementation is merged into `main` (from `codex-dev`): FIFO durable queue,
       per-user cross-tab coordination, interrupted-operation recovery, capped retry backoff and the SQL v14
       idempotency RPC. Run `sql/schema_v14_offline_operation_idempotency.sql` after v12/v13 and before uploading the app, then run
       `test/offline-idempotency.sql` on a non-production Supabase project and test multi-tab/restart behavior in real
@@ -270,7 +270,9 @@ Add a row for each change. Source says who suggested it. Priority is Now, Next o
 | 35 | Settings: roles under Band members, Back buttons | You | Role selection moved down to member management (Band members and access). Member management and Band settings get a Back to settings button as well as Close. Needs a test on real devices. | Now | Built |
 | 36 | Reason can be added at any time (reason-only note) | You | The reason box dropped its text when nothing else had changed. A reason alone is now added to History as its own entry. SQL v15. Needs a test on real devices; also check that a reason with a change appears in History. | Now | Built |
 | 37 | Close and Save always in view in the song details | You | A bar pinned to the top of the details (top right in the panel) with Close and Save, so neither needs scrolling to. No SQL. Needs a test on real devices. | Now | Built |
-| 38 | (add your next change here) |  |  |  |  |
+| 38 | Offline queue accepts reason-only notes | Claude | After the Codex offline modules were merged, the queue rejected the `note` item, so a reason typed alone was refused. `app/offline-queue.mjs` now accepts it, with 3 tests, and a stale duplicate test file was removed from the published `app/` folder. Commit `7e90b7d`, in `main`. Needs a test on a real device against the live database. | Now | Built |
+| 39 | Add Song: Create a new song at the top | You | The Create a new song form was below the whole song list. It is now the first thing in the Add Song dialog, above the search box and the list. No SQL. Commit `b9b2025`, in `main`. Needs a look on real phones and tablets. | Now | Built |
+| 40 | (add your next change here) |  |  |  |  |
 
 ## Decisions since the earlier plan
 - **Songs belong to the band, not to a setlist.** A change to a song applies in every setlist. Per-setlist overrides

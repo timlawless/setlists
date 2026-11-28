@@ -9,6 +9,8 @@ offline use. Used on iPhone, Android and tablets. Backend is Supabase. The live 
 ## Start here
 1. Read `docs/architecture.md` (decisions and reasons) and `docs/roadmap.md` (what to do next).
 2. Run `cd core && npm install && npm test && npm run typecheck`. All must pass before and after a change to `core/`.
+   For the offline modules in `app/`, run `node --test test/*.test.mjs` from the repository root (no install needed). It must
+   pass before and after a change to `app/offline-*.mjs`.
 3. Tick off roadmap items and update the docs when a decision changes. Keep commits small, messages in the imperative.
 4. Before changing the database, read the SQL files in `sql/` in order and run `check_schema.sql` to see what is installed.
 
@@ -35,11 +37,11 @@ offline use. Used on iPhone, Android and tablets. Backend is Supabase. The live 
 
 ## Known gaps against these rules (as of November 2026)
 These are being worked on. Do not copy the gap into new code.
-- **Links:** the web app only checks for http and https. It does not yet unwrap Google redirect links or strip tracking.
+- **Links:** the web app has `cleanLink` (ported from `core/`) and uses it for suggested links and for the Spotify and Moises links. The lyrics link, the YouTube link and links added under Sheet music, tabs and other links are still only checked for http and https, so Google redirect links and tracking are not removed there.
 - **Confidence:** looked-up matches show a confidence level (high, medium, check), but two sources are not yet merged into one result.
 - **History restore:** history is recorded, but there is no Restore button.
-- **Tests:** the permission tests and the sync tests were run on a local Postgres and in Node, but are not in the repository.
-- **`core/`:** the web app does not use it yet; the metronome scheduler, queue and flash rule were rewritten in the page.
+- **Tests:** the offline queue, state and recovery tests are in `test/` (`node --test test/*.test.mjs`), and `core/` has its own. The permission tests were run on a local Postgres but are not in the repository. `test/offline-idempotency.sql` is in the repository but has not yet been run against Supabase.
+- **`core/`:** the web app does not use it yet; the metronome scheduler, queue and flash rule were rewritten in the page. The offline modules in `app/` are separate from `core/`'s `offlineQueue.ts`.
 
 ## How changes are delivered
 Tim uploads files through GitHub's web interface and runs SQL in the Supabase SQL Editor. So deliver complete
@@ -52,6 +54,7 @@ replacement files plus exact steps: which SQL to run first, which file to upload
 - `sw.js` serves app files network first and the library cache first, and never caches calls to Supabase.
 - Reads are cached in `localStorage` for offline use. Edits go through a queue that applies them to the screen at once
   and syncs them later. Online-only: creating, renaming, duplicating and deleting setlists, band settings, members, invites.
+- The offline logic lives in three modules next to the page: `app/offline-queue.mjs` (the durable queue), `app/offline-state.mjs` (online and sync state) and `app/offline-recovery.mjs` (cached start-up and sign-in recovery). `index.html` imports them and `sw.js` caches them. Their tests are in `test/`.
 - Permissions are enforced by row-level security and database functions. See "Access control" in `docs/architecture.md`.
 
 ## The prototype
