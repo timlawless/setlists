@@ -8,8 +8,9 @@ Live app: https://timlawless.github.io/setlists/
 
 | Folder | Purpose |
 |---|---|
-| `app/` | Live PWA files published to GitHub Pages: `index.html`, `config.js`, service worker, manifest and icons. |
+| `app/` | Live PWA files published to GitHub Pages: `index.html`, `config.js`, service worker, manifest, icons and the offline modules (`offline-queue.mjs`, `offline-state.mjs`, `offline-recovery.mjs`). |
 | `core/` | Platform-free TypeScript logic and tests. The web app does not yet import this library. |
+| `test/` | Node tests for the offline modules in `app/`, and a SQL integration test for the offline RPC (not yet run against Supabase). |
 | `docs/` | Project documentation: architecture, roadmap, tester guide and go-live checklist. Not published. |
 | `sql/` | Supabase SQL files. Run in the documented order. Never publish these files. |
 | `prototype/` | UI prototype/reference, not the live application. |
@@ -31,6 +32,14 @@ GitHub Actions publishes the contents of `app/` to GitHub Pages when changes are
 The `app/config.js` file contains the public Supabase project URL and publishable key. Do not put secrets, SQL files or private notes in `app/`.
 
 ## Tests
+
+Offline modules in `app/` (from the repository root, no install needed):
+
+```bash
+node --test test/*.test.mjs
+```
+
+`core/` library:
 
 ```bash
 cd core
