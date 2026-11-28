@@ -1588,7 +1588,7 @@ function drawListenResults(art, provider, note = '') {
   const rows = listenResults.map((c, k) => `<li><span>${esc(c.title)}<br><small>${esc(c.artist || '')}${c.detail ? ' · ' + esc(c.detail) : ''}</small></span><span><a href="${esc(c.url)}" target="_blank" rel="noopener">Open</a> <button type="button" data-a="listenuse" data-k="${k}">Use</button></span></li>`);
   const val = (k) => art.querySelector(`[data-f="${k}"]`)?.value.trim() || '';
   const spotifyQuery = encodeURIComponent([val('artist'), val('title')].filter(Boolean).join(' '));
-  const spotifyFallback = `<li><small>Don\'t like any of these versions? <a href="https://open.spotify.com/search/${spotifyQuery}" target="_blank" rel="noopener">Try Spotify instead</a>.</small></li>`;
+  const spotifyFallback = `<li><small>Don\'t like any of these versions? <a href="https://open.spotify.com/search/${spotifyQuery}" target="_blank" rel="noopener">Try Spotify instead</a>. You may need to log in, then copy the final song URL and paste it into the Listen field.</small></li>`;
   ul.innerHTML = (note ? `<li><small>${esc(note)}</small></li>` : '') + rows.join('')
     + (rows.length ? '<li><small>Check the recording with Open, then choose Use. The link is filled in but not saved until you tap Save changes.</small></li>' : '<li><small>No matching YouTube recordings found. Try a more specific title or artist.</small></li>')
     + spotifyFallback;
