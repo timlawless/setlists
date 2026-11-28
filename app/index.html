@@ -1520,7 +1520,7 @@ function detail(s, compact) { // compact is the wide-screen right-hand panel: sh
   const notes = `<label>Notes<textarea data-f="notes" rows="${compact ? 1 : 3}"${compact ? ' class="grow"' : ''}${dis}>${esc(s.notes)}</textarea></label>`;
   const reason = ro ? '' : `<label>Reason for this change (optional, shown in History)<input data-r="reason" placeholder="e.g. Band plays it faster live"></label>`;
   const lyricsBlk = `${lk('lyrics_url', 'Lyrics link (for example Ultimate Guitar)', true)}${ro ? '' : `<div class="btns"><button data-a="lyrfind">Find lyrics link</button></div><ul data-lyr></ul>`}`;
-  const listenBlk = `${lk('youtube_url', 'Listen', true)}<small>Paste a YouTube, Spotify or Moises link here.</small>${ro ? '' : '<div class="btns"><button type="button" data-a="listenmenu">Lookup</button></div><ul data-listen></ul>'}`;
+  const listenBlk = `${lk('youtube_url', 'Listen', true)}<small>Paste a YouTube, Spotify or Moises link here.</small>${ro ? '' : '<div class="btns"><button type="button" data-a="listenfind" data-provider="both">Lookup song link</button></div><ul data-listen></ul>'}`;
   const buttons = `<div class="btns">${ro ? '' : '<button data-a="lookup">Look up key and BPM</button>'}<button data-a="hist">History</button>${ro ? '' : `<button data-a="remove">Remove from setlist</button><button data-a="delsong">Delete song</button>`}</div>`;
   const actbar = `<div class="actbar"><button type="button" data-a="close">✕ Close</button>${ro ? '' : '<button type="button" data-a="save" class="primary">Save changes</button>'}</div>`; // pinned to the top of the details, so Close and Save are always in reach
   const note = ro ? '<small>You have view-only access in this band.</small>' : '<small>Changes apply to this song in every setlist.</small>';
@@ -1741,8 +1741,7 @@ $('split').onclick = async (e) => {
       art.querySelectorAll('textarea.grow').forEach(grow); setView(sid, v);
     }
     else if (a === 'progfind') { await drawProg(art); }
-    else if (a === 'listenmenu') { drawListenMenu(art); }
-    else if (a === 'listenfind') { await findListen(art, b.dataset.provider); }
+    else if (a === 'listenfind') { await findListen(art, b.dataset.provider || 'both'); }
     else if (a === 'listenuse') {
       const c = listenResults[+b.dataset.k]; if (!c) return;
       const box = art.querySelector('[data-f="youtube_url"]'), current = box.value.trim();
