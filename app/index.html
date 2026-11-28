@@ -1509,7 +1509,7 @@ function card(it, i) {
 function detail(s, compact) { // compact is the wide-screen right-hand panel: shorter boxes, Chords beside Notes, rarely used parts under More
   const ro = !canEdit(), dis = ro ? ' disabled' : '', i = items.findIndex((x) => x.songs.id === s.id);
   const f = (k, l, t = 'text') => `<label>${l}<input data-f="${k}" type="${t}" value="${esc(s[k] ?? '')}"${dis}></label>`;
-  const lk = (k, l, big) => `<label>${l}${safe(s[k]) ? `<a ${big ? 'class="openbtn" ' : ''}href="${esc(s[k])}" target="_blank" rel="noopener">${big ? 'Open' : 'open'}</a>` : ''}<input data-f="${k}" value="${esc(s[k] ?? '')}" placeholder="https://"${dis}></label>`;
+  const lk = (k, l, big) => `<label>${l}${safe(s[k]) ? `<a ${big ? 'class="openbtn" ' : ''}href="${esc(s[k])}" target="_blank" rel="noopener">${big ? 'Open' : 'open'}</a>` : ''}<input data-f="${k}" value="${esc(s[k] ?? '')}" placeholder="${k === 'youtube_url' ? 'Paste a YouTube, Spotify or Moises link here' : 'https://'}"${dis}></label>`;
   const top = ro ? '' : `<div class="btns"><button data-a="up" ${i > 0 ? '' : 'disabled'}>▲ Move up</button><button data-a="down" ${i >= 0 && i < items.length - 1 ? '' : 'disabled'}>▼ Move down</button></div>`;
   const grid = `<div class="grid">${f('title', 'Title')}${f('artist', 'Artist')}${f('version_label', 'Artist version')}${f('time_signature', 'Time signature')}${f('bpm', 'BPM', 'number')}${f('musical_key', 'Key')}</div>`;
   const struct = ro && !s.song_structure ? '' : `<label>Song structure<textarea data-f="song_structure" rows="${compact ? 1 : 2}"${compact ? ' class="grow"' : ''} placeholder="e.g. V C V C M8 V C Outro"${dis}>${esc(s.song_structure)}</textarea></label>`;
@@ -1623,7 +1623,7 @@ async function findLyrics(art) {
 // so it works offline and also before v11 has been run (changes wait on the device and are sent once the table exists).
 let views = {}, viewsPending = {}, viewsFlushing = false, viewsAgain = false;
 const vk = () => ck('views:' + bandId), vqk = () => `vq:${user.id}`;
-// A link typed into the Spotify or Moises box: cleaned by the cleanLink rule, and Spotify's share tracking (si=) dropped.
+// A generic Listen link: clean the URL and remove Spotify share tracking when present.
 const linkIn = (v) => {
   const x = (v || '').trim(); if (!x) return { v: null };
   let c = cleanLink(x); if (!c) return { bad: true };
