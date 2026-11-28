@@ -1520,7 +1520,7 @@ function detail(s, compact) { // compact is the wide-screen right-hand panel: sh
   const notes = `<label>Notes<textarea data-f="notes" rows="${compact ? 1 : 3}"${compact ? ' class="grow"' : ''}${dis}>${esc(s.notes)}</textarea></label>`;
   const reason = ro ? '' : `<label>Reason for this change (optional, shown in History)<input data-r="reason" placeholder="e.g. Band plays it faster live"></label>`;
   const lyricsBlk = `${lk('lyrics_url', 'Lyrics link (for example Ultimate Guitar)', true)}${ro ? '' : `<div class="btns"><button data-a="lyrfind">Find lyrics link</button></div><ul data-lyr></ul>`}`;
-  const listenBlk = `${lk('youtube_url', 'Listen', true)}<small>Paste a YouTube, Spotify or Moises link here.</small>${ro ? '' : '<div class="btns"><button type="button" data-a="listenfind" data-provider="both">Lookup song link</button></div><ul data-listen></ul>'}`;
+  const listenBlk = `${lk('youtube_url', 'Listen', true)}<small>Paste a YouTube, Spotify or Moises link here.</small>${ro ? '' : '<div class="btns"><button type="button" data-a="listenfind" data-provider="youtube">YouTube lookup</button></div><ul data-listen></ul>'}`;
   const buttons = `<div class="btns">${ro ? '' : '<button data-a="lookup">Look up key and BPM</button>'}<button data-a="hist">History</button>${ro ? '' : `<button data-a="remove">Remove from setlist</button><button data-a="delsong">Delete song</button>`}</div>`;
   const actbar = `<div class="actbar"><button type="button" data-a="close">✕ Close</button>${ro ? '' : '<button type="button" data-a="save" class="primary">Save changes</button>'}</div>`; // pinned to the top of the details, so Close and Save are always in reach
   const note = ro ? '<small>You have view-only access in this band.</small>' : '<small>Changes apply to this song in every setlist.</small>';
@@ -1586,7 +1586,12 @@ function drawListenMenu(art) {
 function drawListenResults(art, provider, note = '') {
   const ul = art.querySelector('[data-listen]'); if (!ul) return;
   const rows = listenResults.map((c, k) => `<li><span>${esc(c.title)}<br><small>${esc(c.artist || '')}${c.detail ? ' · ' + esc(c.detail) : ''}</small></span><span><a href="${esc(c.url)}" target="_blank" rel="noopener">Open</a> <button type="button" data-a="listenuse" data-k="${k}">Use</button></span></li>`);
-  ul.innerHTML = (note ? `<li><small>${esc(note)}</small></li>` : '') + rows.join('') + (rows.length ? '<li><small>Check the recording with Open, then choose Use. The link is filled in but not saved until you tap Save changes.</small></li>' : '<li><small>No matching recordings found. Try a more specific title or artist.</small></li>');
+  const val = (k) => art.querySelector(`[data-f="${k}"]`)?.value.trim() || '';
+  const spotifyQuery = encodeURIComponent([val('artist'), val('title')].filter(Boolean).join(' '));
+  const spotifyFallback = `<li><small>Don\'t like any of these versions? <a href="https://open.spotify.com/search/${spotifyQuery}" target="_blank" rel="noopener">Try Spotify instead</a>.</small></li>`;
+  ul.innerHTML = (note ? `<li><small>${esc(note)}</small></li>` : '') + rows.join('')
+    + (rows.length ? '<li><small>Check the recording with Open, then choose Use. The link is filled in but not saved until you tap Save changes.</small></li>' : '<li><small>No matching YouTube recordings found. Try a more specific title or artist.</small></li>')
+    + spotifyFallback;
 }
 async function findListen(art, provider = 'both') {
   const ul = art.querySelector('[data-listen]'); if (!ul) return;
