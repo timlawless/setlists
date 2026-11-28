@@ -105,6 +105,11 @@ begin
   v_at := coalesce(nullif(p_operation->>'at', '')::timestamptz, now());
 
   if v_type = 'songNew' then
+    -- Older clients may still have provider-specific fields in queued operations.
+    if nullif(v_row->>'youtube_url', '') is null then
+      v_row := v_row || jsonb_build_object('youtube_url', coalesce(nullif(v_row->>'spotify_url', ''), nullif(v_row->>'moises_url', '')));
+    end if;
+    v_row := v_row - 'spotify_url' - 'moises_url';
     v_id := (v_row->>'id')::uuid; v_band_id := (v_row->>'band_id')::uuid;
     insert into public.songs (id, band_id, title, artist, version_label, bpm, musical_key, time_signature, chords, root_notes, chords_url, bassline_url, notes, song_structure, lyrics_url, youtube_url, catalog_ref, created_by)
       values (v_id, v_band_id, v_row->>'title', coalesce(v_row->>'artist', ''), coalesce(v_row->>'version_label', ''), nullif(v_row->>'bpm', '')::integer,
@@ -178,6 +183,13 @@ begin
 
   elsif v_type = 'song' then
     v_song_id := (p_operation->>'sid')::uuid; v_set := p_operation->'set'; v_base := p_operation->'base';
+    -- Translate a single legacy provider URL to the generic Listen field before conflict checks.
+    if not (v_set ? 'youtube_url') then
+      if nullif(v_set->>'spotify_url', '') is not null then v_set := v_set || jsonb_build_object('youtube_url', v_set->'spotify_url');
+      elsif nullif(v_set->>'moises_url', '') is not null then v_set := v_set || jsonb_build_object('youtube_url', v_set->'moises_url'); end if;
+    end if;
+    v_set := v_set - 'spotify_url' - 'moises_url';
+    v_base := v_base - 'spotify_url' - 'moises_url';
     if jsonb_typeof(v_set) is distinct from 'object' or jsonb_typeof(v_base) is distinct from 'object' then
       return jsonb_build_object('status', 'permanent', 'message', 'The song edit is missing its changed fields or base values.');
     end if;
