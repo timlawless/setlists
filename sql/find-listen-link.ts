@@ -49,20 +49,31 @@ function walkVideos(node: any, out: any[] = []): any[] {
 }
 async function youtubeSearch(title: string, artist: string): Promise<Candidate[]> {
   const query = `${artist} ${title} official audio`.trim();
-  const response = await fetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false', {
+  // Use the current WEB client key/version rather than a hard-coded stale version.
+  const home = await fetch('https://www.youtube.com/', {
+    headers: { 'User-Agent': UA, 'Accept-Language': 'en-US,en;q=0.9' },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!home.ok) throw new Error(`YouTube homepage returned ${home.status}`);
+  const html = await home.text();
+  const apiKey = html.match(/"INNERTUBE_API_KEY":"([^"]+)"/)?.[1];
+  const clientVersion = html.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/)?.[1];
+  if (!apiKey || !clientVersion) throw new Error('YouTube search configuration was not available');
+  const response = await fetch(`https://www.youtube.com/youtubei/v1/search?key=${encodeURIComponent(apiKey)}&prettyPrint=false`, {
     method: 'POST',
-    headers: { 'User-Agent': UA, 'Content-Type': 'application/json', 'Origin': 'https://www.youtube.com' },
+    headers: { 'User-Agent': UA, 'Content-Type': 'application/json', 'Origin': 'https://www.youtube.com', 'Referer': 'https://www.youtube.com/' },
     body: JSON.stringify({
-      context: { client: { clientName: 'WEB', clientVersion: '2.20261127.00.00', hl: 'en', gl: 'TC' } },
+      context: { client: { clientName: 'WEB', clientVersion, hl: 'en', gl: 'US' } },
       query,
     }),
     signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) throw new Error(`YouTube search returned ${response.status}`);
   const data = await response.json();
+  if (data?.error) throw new Error('YouTube returned a search error');
   const seen = new Set<string>();
   return walkVideos(data).map((v: any) => {
-    const name = textRuns(v.title), channel = textRuns(v.ownerText) || textRuns(v.shortBylineText);
+    const name = textRuns(v.title), channel = textRuns(v.ownerText) || textRuns(v.shortBylineText) || textRuns(v.channelText);
     const views = textRuns(v.viewCountText);
     const popularity = Number(views.replace(/[^0-9]/g, '')) || 0;
     return {
@@ -74,15 +85,17 @@ async function youtubeSearch(title: string, artist: string): Promise<Candidate[]
     .sort((a: Candidate, b: Candidate) => b.score - a.score).slice(0, 8);
 }
 async function spotifyToken(): Promise<string> {
-  const response = await fetch('https://open.spotify.com/search/', {
-    headers: { 'User-Agent': UA, Accept: 'text/html' },
+  // Spotify's public web-player token endpoint replaced the old HTML token scrape.
+  const response = await fetch('https://open.spotify.com/get_access_token?reason=transport&productType=web_player', {
+    headers: { 'User-Agent': UA, Accept: 'application/json' },
     signal: AbortSignal.timeout(12000),
   });
-  if (!response.ok) throw new Error(`Spotify web page returned ${response.status}`);
-  const html = await response.text();
-  const match = html.match(/"accessToken"\s*:\s*"([^"]+)"/) || html.match(/accessToken\\?"\s*:\s*\\?"([^"\\]+)/);
-  if (!match?.[1]) throw new Error('Spotify public catalogue token was not available');
-  return match[1];
+  if (!response.ok) throw new Error(`Spotify token endpoint returned ${response.status}`);
+  const data = await response.json();
+  if (typeof data?.accessToken !== 'string' || !data.accessToken) {
+    throw new Error('Spotify public catalogue token was not available');
+  }
+  return data.accessToken;
 }
 async function spotifySearch(title: string, artist: string): Promise<Candidate[]> {
   const token = await spotifyToken();
@@ -119,16 +132,32 @@ Deno.serve(async (req) => {
   const artist = String(body.artist ?? '').trim().slice(0, 120);
   const provider = String(body.provider ?? '').toLowerCase();
   if (!title) return json({ error: 'A title is needed' }, 400);
-  if (!['youtube', 'spotify'].includes(provider)) return json({ error: 'Choose YouTube or Spotify' }, 400);
+  if (!['youtube', 'spotify', 'both'].includes(provider)) return json({ error: 'Choose YouTube, Spotify or both' }, 400);
   const key = `${provider}:${norm(title)}|${norm(artist)}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL) return json({ candidates: hit.candidates, provider });
-  try {
-    const candidates = provider === 'youtube' ? await youtubeSearch(title, artist) : await spotifySearch(title, artist);
-    cache.set(key, { at: Date.now(), candidates });
-    return json({ candidates, provider, note: candidates.length ? '' : 'No recordings matched that title and artist.' });
-  } catch (error) {
-    console.error('Listen lookup failed:', (error as Error).message);
-    return json({ error: 'The catalogue search is temporarily unavailable. Please try again.' }, 502);
-  }
+  const sources = provider === 'both' ? ['youtube', 'spotify'] : [provider];
+  const settled = await Promise.allSettled(sources.map((source) =>
+    source === 'youtube' ? youtubeSearch(title, artist) : spotifySearch(title, artist)
+  ));
+  const candidates: Candidate[] = [];
+  const failures: string[] = [];
+  settled.forEach((result, i) => {
+    const source = sources[i];
+    if (result.status === 'fulfilled') {
+      candidates.push(...result.value.map((candidate) => ({
+        ...candidate,
+        detail: [source === 'youtube' ? 'YouTube' : 'Spotify', candidate.detail].filter(Boolean).join(' · '),
+      })));
+    } else {
+      const reason = result.reason instanceof Error ? result.reason.message : String(result.reason);
+      console.error(`Listen lookup failed (${source}):`, reason);
+      failures.push(source === 'youtube' ? 'YouTube search is temporarily unavailable.' : 'Spotify search is temporarily unavailable.');
+    }
+  });
+  candidates.sort((a, b) => b.score - a.score);
+  const result = candidates.slice(0, 12);
+  const note = [failures.join(' '), result.length ? '' : 'No recordings matched that title and artist.'].filter(Boolean).join(' ');
+  cache.set(key, { at: Date.now(), candidates: result });
+  return json({ candidates: result, provider, note });
 });
