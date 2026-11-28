@@ -74,7 +74,7 @@ async function youtubeSearch(title: string, artist: string): Promise<Candidate[]
     .sort((a: Candidate, b: Candidate) => b.score - a.score).slice(0, 8);
 }
 async function spotifyToken(): Promise<string> {
-  const response = await fetch('https://open.spotify.com/', {
+  const response = await fetch('https://open.spotify.com/search/', {
     headers: { 'User-Agent': UA, Accept: 'text/html' },
     signal: AbortSignal.timeout(12000),
   });
