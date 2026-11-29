@@ -155,6 +155,7 @@ textarea.grow{resize:none;overflow:hidden}
 .actbar button{flex:0 1 auto;min-width:0;padding:7px 10px}
 .actmove{display:flex;gap:6px;align-items:center}
 .actmove button{white-space:nowrap}
+@media (max-width:380px){.actbar{gap:4px}.actbar button{font-size:12px;padding:6px 5px;white-space:nowrap}.actmove{gap:3px}}
 #list article.open .rowmain{scroll-margin-top:calc(var(--hdrH,58px) + env(safe-area-inset-top,0px) + 8px)}
 body.dual #pane .actbar{top:0}
 a.openbtn{display:inline-block;min-height:30px;margin:0 0 8px 8px;padding:5px 12px;border:1px solid var(--accent);border-radius:7px;background:var(--bg);color:var(--accent);font-size:13px;line-height:1.2;font-weight:600;text-decoration:none;vertical-align:middle}
@@ -1739,7 +1740,7 @@ $('split').onclick = async (e) => {
       const opening = dual() || openId !== sid;
       openId = dual() ? sid : opening ? sid : null;
       render();
-      if (!dual() && opening) document.querySelector(`#list article[data-sid="${sid}"] .rowmain`)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      if (!dual() && opening) document.querySelector(`#list article[data-sid="${sid}"] .rowmain`)?.scrollIntoView({ block: 'start', behavior: 'auto' });
     }
     else if (a === 'close') { // two panes: the right-hand panel empties; otherwise the row folds up and comes back into view
       if (dual()) paneClosed = true;
