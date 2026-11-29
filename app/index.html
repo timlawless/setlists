@@ -1493,7 +1493,7 @@ let paneClosed = false, moreOpen = false; // whether the More section of the rig
 const grow = (t) => { if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + t.offsetHeight - t.clientHeight) + 'px'; }; // boxes in the panel grow with their text
 const growAll = () => $('pane').querySelectorAll('textarea.grow').forEach(grow);
 $('pane').addEventListener('input', (e) => { if (e.target.matches('textarea.grow')) grow(e.target); });
-$('pane').addEventListener('toggle', (e) => { if (e.target.matches('details[data-more]')) moreOpen = e.target.open; }, true);
+$('split').addEventListener('toggle', (e) => { if (e.target.matches('details[data-more]')) moreOpen = e.target.open; }, true);
 window.addEventListener('resize', growAll);
 function drawPane() {
   const it = items.find((x) => x.songs.id === openId);
@@ -1540,7 +1540,7 @@ function detail(s, compact) { // compact is the wide-screen right-hand panel: sh
   <div class="btns"><button data-a="addlink">Add link</button></div>`}`;
   // After the grid (Title to Key, the same for everyone) the fields come in the order of the person's roles, as in gig mode, and then
   // the rest in the usual order. Key, BPM and Time are in the grid already, so only these four fields are placed here.
-  const first = detailOrder(myRoles()), base = compact ? ['structure', 'chords', 'notes'] : ['structure', 'chords', 'notes', 'reason', 'lyrics', 'listen'];
+  const first = detailOrder(myRoles()), base = ['structure', 'chords', 'notes'];
   const seq = [...first]; base.forEach((x) => { if (!seq.includes(x)) seq.push(x); });
   const blk = { structure: struct, chords: `${bar}${chords}<ul data-prog-links></ul>`, notes, reason, lyrics: lyricsBlk, listen: listenBlk };
   let body = '';
@@ -1548,8 +1548,10 @@ function detail(s, compact) { // compact is the wide-screen right-hand panel: sh
     if (compact && seq[k] === 'chords' && seq[k + 1] === 'notes') { body += `${bar}<div class="two">${chords}${notes}</div><ul data-prog-links></ul>`; k++; } // Chords beside Notes when they are next to each other
     else body += blk[seq[k]] ?? '';
   }
-  if (compact) return `<div>${actbar}${grid}${body}${buttons}<ul data-lookup></ul>${note}<ul data-hist></ul><details data-more${moreOpen ? ' open' : ''}><summary>More: links, sheet music${ro ? '' : ', reason for change'}</summary>${['reason', 'lyrics', 'listen'].filter((x) => !seq.includes(x)).map((x) => blk[x]).join('')}${sheet}</details></div>`;
-  return `<div>${actbar}${grid}${body}${buttons}<ul data-lookup></ul>${note}${sheet}<ul data-hist></ul></div>`;
+  const moreFields = ['reason', 'lyrics', 'listen'].filter((x) => !seq.includes(x)).map((x) => blk[x]).join('');
+  const moreSummary = ro ? 'More: lyrics, listening and links' : 'More: lyrics, listening, links and change reason';
+  const more = `<details data-more${moreOpen ? ' open' : ''}><summary>${moreSummary}</summary>${moreFields}${sheet}</details>`;
+  return `<div>${actbar}${grid}${body}${buttons}<ul data-lookup></ul>${note}<ul data-hist></ul>${more}</div>`;
 }
 const CONF = { high: 'confidence: high', medium: 'confidence: medium', check: 'check this tempo' };
 function drawLookup(ul) { // matches already have tempo and key; candidates are recordings to pick from
