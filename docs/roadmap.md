@@ -272,7 +272,8 @@ Add a row for each change. Source says who suggested it. Priority is Now, Next o
 | 37 | Close and Save always in view in the song details | You | A bar pinned to the top of the details (top right in the panel) with Close and Save, so neither needs scrolling to. No SQL. Needs a test on real devices. | Now | Built |
 | 38 | Offline queue accepts reason-only notes | Claude | After the Codex offline modules were merged, the queue rejected the `note` item, so a reason typed alone was refused. `app/offline-queue.mjs` now accepts it, with 3 tests, and a stale duplicate test file was removed from the published `app/` folder. Commit `7e90b7d`, in `main`. Needs a test on a real device against the live database. | Now | Built |
 | 39 | Add Song: Create a new song at the top | You | The Create a new song form was below the whole song list. It is now the first thing in the Add Song dialog, above the search box and the list. No SQL. Commit `b9b2025`, in `main`. Needs a look on real phones and tablets. | Now | Built |
-| 40 | (add your next change here) |  |  |  |  |
+| 40 | Tester guide and go-live checklist: instrument roles | Claude | The tester guide now says roles are chosen under Band members and access and describes what gig mode shows for each role. The go-live checklist has a new section B14 with role and gig mode checks for real devices. Docs only. | Now | Done |
+| 41 | (add your next change here) |  |  |  |  |
 
 ## Decisions since the earlier plan
 - **Songs belong to the band, not to a setlist.** A change to a song applies in every setlist. Per-setlist overrides
