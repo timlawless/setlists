@@ -10,6 +10,7 @@ Last updated: November 2026. This version keeps the earlier reasoning and adds w
 - **Decided:** the app is free and never commercial.
 - **Decided:** devices are iPhone, Android and tablets, so the layout must work on phones and tablets.
 - **Decided:** mobile layout refinements should be scoped to narrow-screen media queries where practical, preserving desktop presentation. Gig Mode should keep its role-prioritised information readable while avoiding unnecessary panel and navigation spacing; the fixed metronome bar must not obscure access to Gig Mode navigation.
+- **Decided:** the song Details view uses the same collapsed `More` section in single-pane and split-pane layouts. Role-prioritised fields stay in the main view; less-used lyrics/listening fields, other song links and the optional change reason remain accessible under `More`. No functionality is removed by this grouping.
 - **Decided:** the chords section lets members add links to sheet music or tabs.
 - **Decided:** each song has a lyrics link (to a lyrics site the band already uses, for example Ultimate Guitar). An
   optional text box for the band's own lyrics or cues is wanted later.
