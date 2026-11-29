@@ -105,7 +105,7 @@ iPhone and Android, small-phone layout, two-pane or one-pane layout on wide scre
 9. Check role-based gig mode on a real phone and tablet (sideways on a music stand), with each role and with two roles, and tune the order if the band wants it different. Do the same for the role-ordered Details view. Also check that saving your own name works against the real database.
 9b. Check the pinned Close and Save bar on real devices: that it sticks under the top bar on a phone (including iPhone), in one pane and in two panes, and does not clash with the metronome bar.
 10. Confirm that a reason typed WITH a change shows in History on the real database (the History trigger may have lost the copy in a later SQL file), and investigate why one save writes two History rows for the same song a fraction of a second apart. The three read-only queries are in the roadmap, item 15.
-11. Update `docs/tester-guide.md` and `docs/go-live-checklist.md`: they still say instrument roles are chosen in the menu.
+11. Done (28 November 2026): `docs/tester-guide.md` now says roles are chosen under Band members and access ("My roles in this band") and describes what gig mode shows, and `docs/go-live-checklist.md` has a new section B14 with role and gig mode checks. The checklist never said roles were in the menu; it simply had no role checks. The B14 checks have not been run on a real device.
 12. Tidy the published `app/` folder. `app/index.html.codex-before-auth-fix` is a backup copy of an older page, and everything
     in `app/` is public. `app/setlist-pwa-v2/index.html` is the redirect from the old address and should stay. Move or delete
     the backup only when Tim agrees.

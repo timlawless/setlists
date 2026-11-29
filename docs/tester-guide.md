@@ -58,7 +58,7 @@ You can also just use it in the browser without installing, but the installed ve
 ## 4. Things to try
 - Open a setlist and tap a song's title to open its details. Change the BPM, key, chords or notes, and tap **Save changes**. Tap **History** to see the change.
 - Tap **▶ Click** on a song to start the metronome. Tap it again to stop. Try the **Flash** tick box (it shows a warning first).
-- Open the menu (☰) and choose **your instrument role in this band**, then tap **Gig mode** and look at what it shows you.
+- Choose your instrument role: open the menu (☰), tap **Band members and access**, and under **My roles in this band** tick Singer, Backing singer, Guitarist, Bassist, Drummer or Keyboards (you can tick more than one; the app says "Roles saved"). Then tap **Gig mode** and look at what it shows you: your own fields come first (for example a singer sees the lyrics link, a bassist the bass line, a drummer the BPM and time signature). The song details and the short line under each song in the setlist follow your role too. Try a different role and see what changes.
 - Add a song with **+ Add song**, open a song's details to move it **up** or **down**, and remove a song from the setlist.
 - Optional: switch your phone to airplane mode, change a song, then switch it back on. The change should sync by itself.
 
