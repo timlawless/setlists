@@ -6,7 +6,6 @@
 <title>Setlist</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="vendor/bootstrap.min.css">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#16191f">
@@ -44,6 +43,10 @@ a{color:var(--accent)}
 #list article.open label{margin-top:10px}
 #list article.open .progbar{margin-top:6px}.btns>*{flex:1 1 70px}.row>*{flex:1 1 120px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0 10px}
+.meta-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.meta-grid label{min-width:0}
+@media(max-width:760px){.meta-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.meta-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+body.dual .meta-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
 h2,h3{margin:14px 0 6px;font-size:15px}
 ul{list-style:none;margin:6px 0;padding:0}
@@ -152,6 +155,7 @@ textarea.grow{resize:none;overflow:hidden}
 .seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0;border-left:0}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}
 #gig>.seg{margin-bottom:8px}
+.detail-ui button{font-size:14px;line-height:1.2;border-radius:7px;padding:7px 10px}
 .actbar{position:sticky;top:calc(var(--hdrH,58px) + env(safe-area-inset-top,0px));z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;margin:0 0 6px;background:var(--card);border-bottom:1px solid var(--line)}
 .actbar button{flex:0 1 auto;min-width:0;padding:5px 8px}
 .actbar [data-a="save"]{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 8px;font-size:12px;line-height:1.05;gap:1px}
@@ -1525,7 +1529,7 @@ function detail(s, compact) { // compact is the wide-screen right-hand panel: sh
   const f = (k, l, t = 'text') => `<label>${l}<input data-f="${k}" type="${t}" value="${esc(s[k] ?? '')}"${dis}></label>`;
   const lk = (k, l, big) => `<label><span class="fieldhead"><span>${l}</span>${safe(s[k]) ? `<a ${big ? 'class="openbtn" ' : ''}href="${esc(s[k])}" target="_blank" rel="noopener">${big ? 'Open' : 'open'}</a>` : ''}</span><input data-f="${k}" value="${esc(s[k] ?? '')}" placeholder="${k === 'youtube_url' ? 'Paste a YouTube, Spotify or Moises link here' : 'https://'}"${dis}></label>`
   const actbar = `<div class="actbar">${ro ? '' : `<button type="button" data-a="save" class="primary"><span>Save</span><span>Changes</span></button><div class="actmove"><button type="button" data-a="up" ${i > 0 ? '' : 'disabled'}>▲ Move up</button><button type="button" data-a="down" ${i >= 0 && i < items.length - 1 ? '' : 'disabled'}>▼ Move down</button></div>`}<button type="button" data-a="close">✕ Close</button></div>`;
-  const grid = `<div class="grid">${f('title', 'Title')}${f('artist', 'Artist')}${f('version_label', 'Artist version')}${f('time_signature', 'Time signature')}${f('bpm', 'BPM', 'number')}${f('musical_key', 'Key')}</div>`;
+  const grid = `<div class="grid meta-grid">${f('title', 'Title')}${f('artist', 'Artist')}${f('version_label', 'Artist version')}${f('time_signature', 'Time signature')}${f('bpm', 'BPM', 'number')}${f('musical_key', 'Key')}</div>`;
   const struct = ro && !s.song_structure ? '' : `<label>Song structure<textarea data-f="song_structure" rows="${compact ? 1 : 2}"${compact ? ' class="grow"' : ''} placeholder="e.g. V C V C M8 V C Outro"${dis}>${esc(s.song_structure)}</textarea></label>`;
   const bassNow = viewOf(s.id) === 'bass'; // which progression box shows: remembered per person and song
   const ta = (k, rows, ph, value = s[k]) => `<textarea data-f="${k}" rows="${rows}" class="mono${compact ? ' grow' : ''}"${ph ? ` placeholder="${ph}"` : ''}${dis}>${esc(value)}</textarea>`;
@@ -1553,7 +1557,7 @@ function detail(s, compact) { // compact is the wide-screen right-hand panel: sh
   const moreFields = ['reason', 'lyrics', 'listen'].filter((x) => !seq.includes(x)).map((x) => blk[x]).join('');
   const moreSummary = ro ? 'More: lyrics, listening and links' : 'More: lyrics, listening, links and change reason';
   const more = `<details data-more${moreOpen ? ' open' : ''}><summary>${moreSummary}</summary>${moreFields}${sheet}</details>`;
-  return `<div>${actbar}${grid}${body}${buttons}<ul data-lookup></ul>${note}<ul data-hist></ul>${more}</div>`;
+  return `<div class="detail-ui">${actbar}${grid}${body}${buttons}<ul data-lookup></ul>${note}<ul data-hist></ul>${more}</div>`;
 }
 const CONF = { high: 'confidence: high', medium: 'confidence: medium', check: 'check this tempo' };
 function drawLookup(ul) { // matches already have tempo and key; candidates are recordings to pick from
