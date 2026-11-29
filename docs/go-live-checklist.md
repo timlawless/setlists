@@ -128,6 +128,20 @@ checks below focus on those and then repeat a quick sanity pass.
 - [ ] Switch the list to **Viewer**: a separate Viewer code is shown (made the first time).
 - [ ] An old 7-day code you made earlier keeps working until it runs out, but the screen shows the new standing code.
 
+### 14. Instrument roles and gig mode (needs real phones and a tablet)
+- [ ] Menu (☰), **Band members and access**: under **My roles in this band** there are six tick boxes: Singer, Guitarist, Bassist, Drummer, Keyboards and Backing singer. Tick one: "Roles saved" appears and the role shows under your name in the member list. Close the screen and open it again: the tick is still there.
+- [ ] Roles belong to each band: switch to another band (if you are in one): its tick boxes are separate.
+- [ ] A Viewer account can still tick its own roles.
+- [ ] No role ticked: open **Gig mode**. It shows BPM and key and a hint: "Pick your role under Band members and access (menu ☰) and your own fields come first here."
+- [ ] Singer: gig mode puts the lyrics link first, then key and song structure. Backing singer: the lyrics link.
+- [ ] Guitarist and Keyboards: chords first, then key, song structure and BPM. The **Guitar chords / Bass line** switch works, and the choice is remembered for that song.
+- [ ] Bassist: the Bass line shows by default, then key and BPM.
+- [ ] Drummer: BPM is shown very large, with the time signature, song structure and notes.
+- [ ] Two roles ticked (for example Singer and Guitarist): the fields for both appear, once each.
+- [ ] Each song in the setlist shows a short line for your role: Lyrics link (singer, backing singer), Chords or Bass (guitarist, keyboards, bassist) and Time (drummer).
+- [ ] Song details: your role's fields (lyrics, chords, song structure, notes) come before the other fields, and BPM, key and time signature stay in the grid.
+- [ ] Gig mode on a phone and on a tablet, held sideways on a music stand, with each role: nothing is cut off or hidden behind the metronome bar, and the text can be read at arm's length.
+
 ## C. Before you invite anyone
 - [ ] Keep the previous `index.html` so you can roll back (GitHub keeps every version).
 - [ ] Create the band with your account. Choose its link ending. Add a few songs and a setlist.
