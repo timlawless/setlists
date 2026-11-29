@@ -40,7 +40,7 @@ a{color:var(--accent)}
 .t{flex:1;min-width:0}.t b{display:block}.t small{color:var(--mute)}
 .pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;white-space:nowrap}
 .btns,.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-#list article.open label{margin-top:6px}
+#list article.open label{margin-top:10px}
 #list article.open .progbar{margin-top:6px}.btns>*{flex:1 1 70px}.row>*{flex:1 1 120px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0 10px}
 .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
@@ -109,10 +109,10 @@ body.run main{padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}body.
 #list article.open{padding:8px}
 #list article.open .actbar{padding:4px 0;margin-bottom:4px;gap:6px}
 #list article.open .grid{gap:0 8px}
-#list article.open label{margin-top:3px}.fieldhead{margin-bottom:3px}
+#list article.open label{margin-top:10px}.fieldhead{margin-bottom:4px}
 #list article.open input,#list article.open select,#list article.open textarea{padding:7px}
-#list article.open .progbar{margin-top:4px}
-#list article.open .btns{gap:6px;margin-top:6px}
+#list article.open .progbar{margin-top:10px}
+#list article.open .btns{gap:6px;margin-top:8px}
 #list article.open .row{gap:6px;margin-top:7px}
 #list article.open .seg button{padding:8px 6px}
 #gig{padding-left:12px;padding-right:12px;padding-bottom:calc(230px + env(safe-area-inset-bottom,0px))}
@@ -160,7 +160,7 @@ textarea.grow{resize:none;overflow:hidden}
 #list article.open .songtools>*{flex:0 1 auto;padding:4px 7px;min-height:34px;font-size:12px;color:var(--mute);background:transparent}
 #list article.open ul[data-links] li{padding:3px 0;gap:6px;align-items:center}
 a.openbtn{display:inline-flex;align-items:center;justify-content:center;min-height:30px;margin:0 0 0 6px;padding:3px 8px;border:1px solid var(--accent);border-radius:6px;background:var(--bg);color:var(--accent);font-size:12px;line-height:1.15;font-weight:600;text-decoration:none;vertical-align:middle;white-space:nowrap}
-.fieldhead{display:flex;align-items:center;gap:8px;min-height:26px;margin:0 0 6px}
+.fieldhead{display:flex;align-items:center;gap:8px;min-height:26px;margin:0 0 4px}
 .fieldhead .openbtn{box-sizing:border-box;height:26px;min-height:26px;margin:0;padding:2px 8px;line-height:1}
 .fieldactions{display:inline-flex;align-items:center;gap:8px}
 .fieldhead .linkbtn{box-sizing:border-box;min-height:26px;margin:0;padding:2px 4px;line-height:1}
@@ -169,12 +169,13 @@ a.openbtn{display:inline-flex;align-items:center;justify-content:center;min-heig
 body.dual #pane .actbar{top:0}
 @media (min-width:900px) and (pointer:fine){
 body.dual #pane article.pane{padding:10px}
-body.dual #pane label{margin-top:5px;font-size:12px}body.dual #pane .fieldhead{margin-bottom:5px}
+body.dual #pane label{margin-top:10px;font-size:12px}body.dual #pane .fieldhead{margin-bottom:4px}
 body.dual #pane input,body.dual #pane select,body.dual #pane textarea{padding:5px 8px}
 body.dual #pane button{padding:4px 10px;font-size:14px;border-radius:6px}
-body.dual #pane .btns{gap:6px;margin-top:6px}
+body.dual #pane .btns{gap:6px;margin-top:8px}
 body.dual #pane .btns>*{flex:0 1 auto}
 body.dual #pane .grid{gap:0 8px}
+body.dual #pane .progbar{margin-top:10px}
 body.dual #pane .seg button:first-child{border-radius:6px 0 0 6px}
 body.dual #pane .seg button:last-child{border-radius:0 6px 6px 0}
 }
