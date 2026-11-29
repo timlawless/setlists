@@ -293,3 +293,9 @@ was not applied to Supabase; the rollback-only integration test still requires a
 
 Google and Apple sign-in, how to rank "well known" song versions, pruning of removed songs and old history, how long
 to keep history on the device, whether a progression link gets its own field beside the manual chords and bass line, and how to make the progression suggestions land on the right song, and what counts as the "most popular" version for the automatic YouTube and Spotify find, and whether other roles also want the Time signature in gig mode.
+
+
+## UI library trial and responsive Details grid (2026-11-29)
+The first Bootstrap 5.3.9 CSS-only trial made button styling slightly more even and Gig mode look a little better, but introduced inconsistent padding and font sizing. It also imposed unhelpful field sizing in Details; the setlist view showed no meaningful improvement. The global Bootstrap stylesheet has therefore been removed rather than patched around. The local Bootstrap asset and its service-worker precache entry are removed; the service-worker cache version is bumped to 9.
+
+The six-field song metadata grid now uses six equal columns when the full-width Details panel has room, three columns in narrower layouts and in the two-pane desktop layout, and two columns on small phones. This deliberately avoids an unbalanced five-fields-plus-one layout. Details-panel buttons have a small shared Setlists-specific sizing rule; Gig mode and the setlist view retain their existing styling. This is a first scoped correction for preview and user review, not a commitment to a third-party UI framework. No browser/device visual test has been performed for this change.
