@@ -160,6 +160,9 @@ textarea.grow{resize:none;overflow:hidden}
 #list article.open .songtools>*{flex:0 1 auto;padding:4px 7px;min-height:34px;font-size:12px;color:var(--mute);background:transparent}
 #list article.open ul[data-links] li{padding:3px 0;gap:6px;align-items:center}
 a.openbtn{display:inline-flex;align-items:center;justify-content:center;min-height:30px;margin:0 0 0 6px;padding:3px 8px;border:1px solid var(--accent);border-radius:6px;background:var(--bg);color:var(--accent);font-size:12px;line-height:1.15;font-weight:600;text-decoration:none;vertical-align:middle;white-space:nowrap}
+.fieldhead{display:flex;align-items:center;gap:8px;min-height:26px}
+.fieldhead>a.openbtn{height:26px;min-height:26px;margin:0;padding:2px 8px;line-height:1}
+.fieldhead .linkbtn{min-height:26px;margin:0;padding:0}
 @media (max-width:380px){.actbar{gap:4px}.actbar button{font-size:12px;padding:6px 5px;white-space:nowrap}.actmove{gap:3px}}
 #list article.open .rowmain{scroll-margin-top:calc(var(--hdrH,58px) + env(safe-area-inset-top,0px) + 8px)}
 body.dual #pane .actbar{top:0}
@@ -1517,7 +1520,7 @@ function card(it, i) {
 function detail(s, compact) { // compact is the wide-screen right-hand panel: shorter boxes, Chords beside Notes, rarely used parts under More
   const ro = !canEdit(), dis = ro ? ' disabled' : '', i = items.findIndex((x) => x.songs.id === s.id);
   const f = (k, l, t = 'text') => `<label>${l}<input data-f="${k}" type="${t}" value="${esc(s[k] ?? '')}"${dis}></label>`;
-  const lk = (k, l, big) => `<label>${l}${safe(s[k]) ? `<a ${big ? 'class="openbtn" ' : ''}href="${esc(s[k])}" target="_blank" rel="noopener">${big ? 'Open' : 'open'}</a>` : ''}<input data-f="${k}" value="${esc(s[k] ?? '')}" placeholder="${k === 'youtube_url' ? 'Paste a YouTube, Spotify or Moises link here' : 'https://'}"${dis}></label>`;
+  const lk = (k, l, big) => `<label><span class="fieldhead"><span>${l}</span>${safe(s[k]) ? `<a ${big ? 'class="openbtn" ' : ''}href="${esc(s[k])}" target="_blank" rel="noopener">${big ? 'Open' : 'open'}</a>` : ''}</span><input data-f="${k}" value="${esc(s[k] ?? '')}" placeholder="${k === 'youtube_url' ? 'Paste a YouTube, Spotify or Moises link here' : 'https://'}"${dis}></label>`
   const actbar = `<div class="actbar">${ro ? '' : `<button type="button" data-a="save" class="primary"><span>Save</span><span>Changes</span></button><div class="actmove"><button type="button" data-a="up" ${i > 0 ? '' : 'disabled'}>▲ Move up</button><button type="button" data-a="down" ${i >= 0 && i < items.length - 1 ? '' : 'disabled'}>▼ Move down</button></div>`}<button type="button" data-a="close">✕ Close</button></div>`;
   const grid = `<div class="grid">${f('title', 'Title')}${f('artist', 'Artist')}${f('version_label', 'Artist version')}${f('time_signature', 'Time signature')}${f('bpm', 'BPM', 'number')}${f('musical_key', 'Key')}</div>`;
   const struct = ro && !s.song_structure ? '' : `<label>Song structure<textarea data-f="song_structure" rows="${compact ? 1 : 2}"${compact ? ' class="grow"' : ''} placeholder="e.g. V C V C M8 V C Outro"${dis}>${esc(s.song_structure)}</textarea></label>`;
@@ -1644,7 +1647,7 @@ const linkIn = (v) => {
   return { v: c };
 };
 const asUrl = (t) => { const x = (t || '').trim(); return /^https?:\/\/\S+$/i.test(x) ? x : ''; }; // legacy URL values are still recognised during migration
-const progOpen = (url, field) => { const raw = safe(url), u = cleanLink(url); return raw ? `${u ? ` <a class="openbtn" href="${esc(u)}" target="_blank" rel="noopener">Open</a>` : ''}${canEdit() ? `<button type="button" class="linkbtn" data-a="progremove" data-field="${field}">Remove link</button>` : ''}` : ''; };
+const progOpen = (url, field) => { const raw = safe(url), u = cleanLink(url); return raw ? `<span class="fieldhead">${u ? `<a class="openbtn" href="${esc(u)}" target="_blank" rel="noopener">Open</a>` : ''}${canEdit() ? `<button type="button" class="linkbtn" data-a="progremove" data-field="${field}">Remove link</button>` : ''}</span>` : ''; };
 const defaultView = () => (myRoles().includes('bassist') ? 'bass' : 'guitar'); // bass for bassists, guitar for everyone else
 const viewOf = (sid) => (views[sid] === 'bass' || views[sid] === 'guitar' ? views[sid] : defaultView());
 const savePending = () => { try { localStorage.setItem(vqk(), JSON.stringify(viewsPending)); } catch {} };
