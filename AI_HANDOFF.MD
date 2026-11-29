@@ -15,8 +15,7 @@ experiments, not as the live app, and check with Tim before building on them.
 
 ## 0. Branches and delivery
 - Work is split across `chatgpt-dev`, `claude-dev` and `codex-dev`; production is `main`. Each assistant's changes are made
-  on its own branch and merged into `main` by pull request only when Tim asks. On 27 November 2026 `main` (at `3c17e0e`)
-  already contained everything on `chatgpt-dev` and `codex-dev`, and `claude-dev` differed only by a merge commit. Bring the
+  on its own branch and merged into `main` by pull request only when Tim asks. On 29 November 2026 `chatgpt-dev` was brought up to date with `main` (at `86f7043`) by merge commit `8001acc`; the merge contained documentation-only changes. Bring the
   working branch up to date with `main` before starting new work. Branch previews use their own GitHub Pages paths.
 - Always start from the current repository files, never from an older upload or a copy kept in a chat project: those copies
   have been stale before (`index.html` and the docs). If the current file is not available, ask for it.
@@ -84,7 +83,7 @@ iPhone and Android, small-phone layout, two-pane or one-pane layout on wide scre
   the compact right-hand panel, Song structure (SQL v10), lyrics link suggestions (needs the `find-lyrics-link` function
   deployed and `GENIUS_ACCESS_TOKEN` saved), the compact right-hand panel and the earlier items listed in the roadmap
   (offline editing, flash limit, sign-in and invite changes, launch speed, install help).
-- **Layout refinement in progress on `chatgpt-dev`:** artist names now wrap in setlist cards; editor field/progression/button spacing is tighter on desktop single-pane and the dual-pane left list, with a further compact mobile override. Gig Mode spacing and metronome scroll clearance remain mobile-scoped. An initial textarea-height tweak was too subtle to count as a confirmed improvement. Awaiting review on Flip 7 and S24 plus desktop single- and dual-pane; no browser/device automation has been run.
+- **Layout refinement in progress on `chatgpt-dev`:** artist names now wrap in setlist cards; editor field/progression/button spacing is tighter on desktop single-pane and the dual-pane left list, with a further compact mobile override. Gig Mode spacing and metronome scroll clearance remain mobile-scoped. The song Details `More` section now works in both single-pane and split-pane layouts; role-prioritised fields stay visible, while less-used lyrics/listening fields, other links and the change reason remain available under `More`. The open state is retained when the view redraws. An initial textarea-height tweak was too subtle to count as a confirmed improvement. Awaiting review on Flip 7 and S24 plus desktop single- and dual-pane; no browser/device automation has been run.
 - **Delivered, awaiting review:** the role-ordered Details view, the Settings changes (Band settings screen, editable own name), roles under Band members with Back buttons, and reason-only notes (SQL v15: run it first). The Details view and Settings changes are one `index.html`, no SQL. Also the pinned Close and Save bar (one `index.html`, no SQL).
 - **Not yet reported on:** the tighter progression searches (roadmap backlog 29). Whether they reach the right song is still unknown.
 - **Waiting:** the email service for reset and sign-in codes (SQL v7 needs it), the GetSongBPM API key, and a second lookup
