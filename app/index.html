@@ -159,11 +159,10 @@ textarea.grow{resize:none;overflow:hidden}
 .songtools{gap:5px;margin-top:6px;justify-content:flex-start}
 #list article.open .songtools>*{flex:0 1 auto;padding:4px 7px;min-height:34px;font-size:12px;color:var(--mute);background:transparent}
 #list article.open ul[data-links] li{padding:3px 0;gap:6px;align-items:center}
-a.openbtn{display:inline-block;min-height:30px;margin:0 0 0 6px;padding:3px 8px;border:1px solid var(--accent);border-radius:6px;background:var(--bg);color:var(--accent);font-size:12px;line-height:1.15;font-weight:600;text-decoration:none;vertical-align:middle}
+a.openbtn{display:inline-flex;align-items:center;justify-content:center;min-height:30px;margin:0 0 0 6px;padding:3px 8px;border:1px solid var(--accent);border-radius:6px;background:var(--bg);color:var(--accent);font-size:12px;line-height:1.15;font-weight:600;text-decoration:none;vertical-align:middle;white-space:nowrap}
 @media (max-width:380px){.actbar{gap:4px}.actbar button{font-size:12px;padding:6px 5px;white-space:nowrap}.actmove{gap:3px}}
 #list article.open .rowmain{scroll-margin-top:calc(var(--hdrH,58px) + env(safe-area-inset-top,0px) + 8px)}
 body.dual #pane .actbar{top:0}
-a.openbtn{display:inline-block;min-height:30px;margin:0 0 8px 8px;padding:5px 12px;border:1px solid var(--accent);border-radius:7px;background:var(--bg);color:var(--accent);font-size:13px;line-height:1.2;font-weight:600;text-decoration:none;vertical-align:middle}
 @media (min-width:900px) and (pointer:fine){
 body.dual #pane article.pane{padding:10px}
 body.dual #pane label{margin-top:5px;font-size:12px}
@@ -1580,10 +1579,10 @@ const searchLinks = (title, artist) => { // always available, even offline or be
 function drawLyr(art) {
   const ul = art.querySelector('[data-lyr]'); if (!ul) return;
   const cur = (art.querySelector('[data-f="lyrics_url"]')?.value || '').trim();
-  const row = (label, sub, url, attrs) => `<li><span>${label}<br><small>${sub}</small></span><span><a href="${esc(url)}" target="_blank" rel="noopener">Open</a> <button ${attrs}>Use</button></span></li>`;
+  const row = (label, sub, url, attrs) => `<li><span>${label}<br><small>${sub}</small></span><span><a class="openbtn" href="${esc(url)}" target="_blank" rel="noopener">Open</a> <button ${attrs}>Use</button></span></li>`;
   const found = lyr.cands.map((c, k) => row(`${esc(c.artist)} – ${esc(c.title)}`, `${esc(c.source)} · ${esc(MATCH[c.match] || 'match')} · ${esc(hostOf(c.url))}`, c.url, `data-a="lyruse" data-k="${k}"`));
   const search = lyr.searches.map((c, k) => row(esc(c.label), 'Search page, not a specific song', c.url, `data-a="lyruse" data-s="${k}"`));
-  const have = cur ? `<li><span>Your current link<br><small>${esc(hostOf(cur) || cur)}</small></span><span>${safe(cur) ? `<a href="${esc(cur)}" target="_blank" rel="noopener">Open</a> ` : ''}<button data-a="lyrclear">Remove</button></span></li>` : '';
+  const have = cur ? `<li><span>Your current link<br><small>${esc(hostOf(cur) || cur)}</small></span><span>${safe(cur) ? `<a class="openbtn" href="${esc(cur)}" target="_blank" rel="noopener">Open</a> ` : ''}<button data-a="lyrclear">Remove</button></span></li>` : '';
   ul.innerHTML = (lyr.note ? `<li><small>${esc(lyr.note)}</small></li>` : '') + found.join('') + search.join('') + have
     + '<li><small>Use saves the link straight away. Open a link to check it is the right song. The app only suggests links and never copies lyrics.</small></li>';
 }
@@ -1594,7 +1593,7 @@ function drawListenMenu(art) {
 }
 function drawListenResults(art, provider, note = '') {
   const ul = art.querySelector('[data-listen]'); if (!ul) return;
-  const rows = listenResults.map((c, k) => `<li><span>${esc(c.title)}<br><small>${esc(c.artist || '')}${c.detail ? ' · ' + esc(c.detail) : ''}</small></span><span><a href="${esc(c.url)}" target="_blank" rel="noopener">Open</a> <button type="button" data-a="listenuse" data-k="${k}">Use</button></span></li>`);
+  const rows = listenResults.map((c, k) => `<li><span>${esc(c.title)}<br><small>${esc(c.artist || '')}${c.detail ? ' · ' + esc(c.detail) : ''}</small></span><span><a class="openbtn" href="${esc(c.url)}" target="_blank" rel="noopener">Open</a> <button type="button" data-a="listenuse" data-k="${k}">Use</button></span></li>`);
   const val = (k) => art.querySelector(`[data-f="${k}"]`)?.value.trim() || '';
   const spotifyQuery = encodeURIComponent([val('artist'), val('title')].filter(Boolean).join(' '));
   const spotifyFallback = `<li><small>Don\'t like any of these versions? <a href="https://open.spotify.com/search/${spotifyQuery}" target="_blank" rel="noopener">Try Spotify instead</a>. You may need to log in, then copy the final song URL and paste it into the Listen field.</small></li>`;
@@ -1722,7 +1721,7 @@ async function drawProg(art) {
     note = data?.note || '';
   } catch { note = 'Direct tab lookup is unavailable right now; the search links below still work.'; }
   if (!ul.isConnected) return;
-  const direct = candidates.map((c) => `<li><span>${esc(c.artist)} – ${esc(c.title)}<br><small>Songsterr · ${esc(c.track || (v === 'bass' ? 'Bass' : 'Guitar'))} tab</small></span><span><a href="${esc(c.url)}" target="_blank" rel="noopener">Open</a>${canEdit() ? ` <button type="button" data-a="proguse" data-url="${esc(c.url)}">Use</button>` : ''}</span></li>`);
+  const direct = candidates.map((c) => `<li><span>${esc(c.artist)} – ${esc(c.title)}<br><small>Songsterr · ${esc(c.track || (v === 'bass' ? 'Bass' : 'Guitar'))} tab</small></span><span><a class="openbtn" href="${esc(c.url)}" target="_blank" rel="noopener">Open</a>${canEdit() ? ` <button type="button" data-a="proguse" data-url="${esc(c.url)}">Use</button>` : ''}</span></li>`);
   const searches = fallback.map((l) => `<li><span>${esc(l.label)}<br><small>${esc(l.note)}</small></span><span><a href="${esc(l.url)}" target="_blank" rel="noopener">Open search</a></span></li>`);
   ul.innerHTML = (note ? `<li><small>${esc(note)}</small></li>` : '') + direct.join('') + searches.join('')
     + '<li><small>Use is available only for a specific Songsterr tab page. Search links open results but are not saved. Saving a link never copies chords, bass lines or lyrics.</small></li>';
