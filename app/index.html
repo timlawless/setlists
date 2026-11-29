@@ -152,13 +152,14 @@ textarea.grow{resize:none;overflow:hidden}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}
 #gig>.seg{margin-bottom:8px}
 .actbar{position:sticky;top:calc(var(--hdrH,58px) + env(safe-area-inset-top,0px));z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;margin:0 0 6px;background:var(--card);border-bottom:1px solid var(--line)}
-.actbar button{flex:0 1 auto;min-width:0;padding:6px 10px}
-.actbar [data-a="save"]{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;gap:1px}
+.actbar button{flex:0 1 auto;min-width:0;padding:5px 8px}
+.actbar [data-a="save"]{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 8px;font-size:12px;line-height:1.05;gap:1px}
 .actmove{display:flex;gap:6px;align-items:center}
 .actmove button{white-space:nowrap}
-.songtools{gap:6px;margin-top:7px;justify-content:flex-start}
-#list article.open .songtools>*{flex:0 1 auto;padding:5px 8px;min-height:38px;font-size:13px;color:var(--mute);background:transparent}
-a.openbtn{display:inline-block;min-height:34px;margin:0 0 0 8px;padding:4px 10px;border:1px solid var(--accent);border-radius:7px;background:var(--bg);color:var(--accent);font-size:13px;line-height:1.2;font-weight:600;text-decoration:none;vertical-align:middle}
+.songtools{gap:5px;margin-top:6px;justify-content:flex-start}
+#list article.open .songtools>*{flex:0 1 auto;padding:4px 7px;min-height:34px;font-size:12px;color:var(--mute);background:transparent}
+#list article.open ul[data-links] li{padding:3px 0;gap:6px;align-items:center}
+a.openbtn{display:inline-block;min-height:30px;margin:0 0 0 6px;padding:3px 8px;border:1px solid var(--accent);border-radius:6px;background:var(--bg);color:var(--accent);font-size:12px;line-height:1.15;font-weight:600;text-decoration:none;vertical-align:middle}
 @media (max-width:380px){.actbar{gap:4px}.actbar button{font-size:12px;padding:6px 5px;white-space:nowrap}.actmove{gap:3px}}
 #list article.open .rowmain{scroll-margin-top:calc(var(--hdrH,58px) + env(safe-area-inset-top,0px) + 8px)}
 body.dual #pane .actbar{top:0}
