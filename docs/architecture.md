@@ -293,8 +293,13 @@ Instrument roles (singer, guitarist, bassist, drummer, keyboards, backing singer
 
 ## Lyrics and links
 - Each song has a lyrics link. A text box for the band's own lyrics or cues is wanted later. The app never supplies or fetches lyrics.
-- Links are accepted only if they start with http or https. The earlier `cleanLink` rule (unwrap pasted Google redirect
-  links, strip tracking parameters) is not applied in the web app yet.
+- Links are checked with the `cleanLink` rule (http and https only, pasted Google redirect links unwrapped, tracking
+  parameters removed). The web app applies it to suggested links, the Spotify, Moises, chords and bass-line links, and, since
+  29 November 2026, to the lyrics link and links added under Sheet music, tabs and other links when they are saved, and to
+  the lyrics link where it is shown in the row summary and gig mode. These newer sites use `cleanWebLink`, a stricter
+  wrapper that also refuses text with spaces and hosts with no dot, because a real browser accepted "not a link at all"
+  through `cleanLink` itself (roadmap backlog 44). Still only checked for http and https: the YouTube link
+  on save and stored links shown in Song Details and the sheet music and tab list (roadmap backlog 43).
 - Lyrics are copyrighted. Text a band pastes is stored on the server and shared with that band, so keep it members-only
   (row-level security), with no public pages and no bulk import. For a free, non-commercial band tool the risk is lower
   but not zero. If this grows, consider a licensed lyrics provider (check current terms). This is not legal advice.
@@ -598,7 +603,7 @@ The pinned Close and Save bar was tested in a simulated browser (jsdom) with a s
 - An invite link remembered in Safari does not reach the installed iPhone app, so those testers type the code. A mistyped email at sign-up cannot be recovered while email is off; the app only catches common domain typos.
 - The home-screen icon is the same for every band.
 - The guitar or bass choice is per song and person. Until SQL v11 is run it stays on one device. The suggested links are searches (the first result is usually the song's page but can miss), not specific songs, and a link and written notes share one box until a separate link field is built.
-- Listen links: Moises links are manual and there is no automatic find of the most popular YouTube or Spotify link yet. The YouTube box does not yet use `cleanLink`.
+- Listen links: Moises links are manual and there is no automatic find of the most popular YouTube or Spotify link yet. The YouTube box does not yet use `cleanLink` on `main` (the Listen field on `chatgpt-dev` does).
 - Role-based gig mode: the order follows the table agreed with Tim and has not been tried by real players. Time shows only for drummers (or under More fields for an unusual time signature). Which fields other roles want first is an open tuning question.
 - Details view by role: the order uses the gig mode table for now and some of it is expected to change. With Chords and Notes on separate rows for most roles, the wide panel is a little taller than before; the layout tidy-up is still to do.
 - Settings: a name change depends on the profiles rule from SQL v1 and has not been tried against the real database. A name is shared by all of a person's bands. Names are not checked for being unique or appropriate.
