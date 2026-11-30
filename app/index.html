@@ -1795,7 +1795,7 @@ $('split').onclick = async (e) => {
       if (!Object.keys(set).length) {
         if (!why) {
           const notice = autosavedLinkNotices[sid];
-          if (notice && (song[notice.field] || '') === notice.url) { delete autosavedLinkNotices[sid]; return say('Link already saved'); }
+          if (notice) { delete autosavedLinkNotices[sid]; return say('This link was already saved automatically'); }
           return say('Nothing has changed');
         }
         // a reason with nothing else changed is added to History as its own entry (history is never rewritten)
@@ -1804,9 +1804,9 @@ $('split').onclick = async (e) => {
       }
       Object.assign(song, set); const l = libFor === bandId ? lib.find((x) => x.id === sid) : null; if (l) Object.assign(l, set);
       const autoNotice = autosavedLinkNotices[sid];
-      if (!autoNotice || set[autoNotice.field] !== autoNotice.url) delete autosavedLinkNotices[sid];
+      if (!autoNotice) delete autosavedLinkNotices[sid];
       const saved = await enqueue({ t: 'song', sid, label: song.title, base, set, note: art.querySelector('[data-r="reason"]').value.trim() || null });
-      if (saved && autoNotice && set[autoNotice.field] === autoNotice.url) say('Link saved automatically');
+      if (saved && autoNotice) { delete autosavedLinkNotices[sid]; say('Link saved automatically'); }
       render();
     }
     else if (a === 'remove') { if (confirm('Remove this song from the setlist?')) { const x = items[i]; items.splice(i, 1); openId = null; enqueue({ t: 'slRemove', id: x.id, label: x.songs.title }); render(); } }
