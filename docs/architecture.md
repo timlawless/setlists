@@ -10,6 +10,7 @@ Last updated: November 2026. This version keeps the earlier reasoning and adds w
 - **Decided:** the app is free and never commercial.
 - **Decided:** devices are iPhone, Android and tablets, so the layout must work on phones and tablets.
 - **Decided:** mobile layout refinements should be scoped to narrow-screen media queries where practical, preserving desktop presentation. Gig Mode should keep its role-prioritised information readable while avoiding unnecessary panel and navigation spacing; the fixed metronome bar must not obscure access to Gig Mode navigation.
+- **Decided:** the song Details view uses the same collapsed `More` section in single-pane and split-pane layouts. Role-prioritised fields stay in the main view; less-used lyrics/listening fields, other song links and the optional change reason remain accessible under `More`. No functionality is removed by this grouping.
 - **Decided:** the chords section lets members add links to sheet music or tabs.
 - **Decided:** each song has a lyrics link (to a lyrics site the band already uses, for example Ultimate Guitar). An
   optional text box for the band's own lyrics or cues is wanted later.
@@ -83,7 +84,7 @@ Band ──< ChangeLog   (filled by a database trigger)
 | bands | name, theme (band colour), logo (a small validated image stored as text), slug (the band link ending), created_by |
 | band_members | role is the access level (owner, admin, editor, viewer); roles is the list of instrument roles (singer, guitarist, bassist, drummer, keyboards and backing, the last from SQL v13); last_setlist_id remembers the last-used setlist. A theme field remains from an earlier design and is unused. |
 | band_invites | An 8-character code, the access level it grants (editor or viewer), and an expiry. The app makes standing codes with an expiry 100 years away, so a code is reusable until someone makes a new one (older codes made by the app expired after 7 days). |
-| songs | title, artist, version_label, bpm, musical_key, time_signature, chords, root_notes (shown in the app as the Bass line), chords_url and bassline_url (SQL v17), notes, song_structure (SQL v10), lyrics_url, youtube_url, spotify_url, moises_url (SQL v12), catalog_ref, change_note, deleted_at |
+| songs | title, artist, version_label, bpm, musical_key, time_signature, chords, root_notes (shown in the app as the Bass line), chords_url and bassline_url (SQL v17), notes, song_structure (SQL v10), lyrics_url, youtube_url (generic Listen URL from SQL v18), catalog_ref, change_note, deleted_at |
 | song_links | Labelled links on a song (sheet music, tab, lyrics, video, other). This is the earlier `charts` list. |
 | song_views | One row per person per song (SQL v11): whether they last used the guitar or the bass view of the progression box. Private to that person, only for bands they belong to, removed with the song or band. |
 | setlists | name, gig_date, venue, notes, deleted_at. Gig date, venue and notes are not shown yet. |
@@ -347,14 +348,14 @@ Instrument roles (singer, guitarist, bassist, drummer, keyboards, backing singer
 - A box that holds just one link shows a larger Open button beside its label (as does a saved lyrics link), "Chords: link" on song rows, and an Open chords or Open bass line button in gig mode.
 - Planned: a separate link field beside the manual chords and bass line, so both can be kept.
 
-## Listen links (YouTube, Spotify, Moises)
-- A song can hold three optional listening links, shared by the whole band like the other song fields: `youtube_url` (the older box), and `spotify_url` and `moises_url` (SQL v12). The three boxes sit together in the song details, each with a large Open button beside a stored link.
-- Spotify and Moises entries go through `cleanLink` (http and https only, Google redirects unwrapped, tracking removed), and the Spotify share tracking parameter (`si`) is dropped too. A non-empty entry that cannot be made into a web link is refused with a message and nothing is saved. An emptied box removes the link. The YouTube box still uses the older check (https added, nothing else); applying `cleanLink` there is part of the known gap.
-- Moises is manual only: the app cannot look inside a band's Moises library, so the band pastes the link to its own or edited version.
-- Gig mode shows a Listen panel with a button for each link that exists, in this order: the band's Moises version, YouTube, Spotify. A stored value that is not a safe web link is never drawn as a link.
-- Changes to the two new columns are recorded by the existing history trigger with no change to it, and appear in History as Spotify link and Moises link. Access follows the songs table: members read, editors and above change.
-- Planned (stage 2): a function that finds the link to the most popular version of the song on YouTube and Spotify, with Use saving at once and the overwrite question as for lyrics and progression. It needs a YouTube Data API key and a Spotify client ID and secret held as Supabase secrets. A manual entry always wins. Not built.
-
+## Listen link and lookup (SQL v18)
+- Song Details has one optional field labelled **Listen**, stored in the existing `songs.youtube_url` column. It accepts a YouTube, Spotify or Moises URL; the column name is retained to avoid an unnecessary new column and to preserve the six existing YouTube links.
+- The field uses `cleanLink` (HTTP(S) only, Google redirects unwrapped, tracking removed; Spotify's `si` share parameter is also dropped). A non-empty value that cannot be made into a web link is refused. The example text invites the user to paste a YouTube, Spotify or Moises link.
+- Lookup offers YouTube and Spotify. The user can inspect each specific recording with Open, then choose Use to fill the Listen field. Use does not save automatically or overwrite an existing value without confirmation; Save changes is still required. Moises remains manual paste only.
+- SQL v18 removes the unused `spotify_url` and `moises_url` columns after a live read-only check found zero values in both across all 52 songs. It also updates `apply_offline_operation` and translates legacy queued provider-specific URL fields into the generic Listen field where possible.
+- Gig Mode has not been redesigned or given a new Listen control as part of this change. Its existing renderer is intentionally left alone.
+- The lookup function is `find-listen-link`; it checks the signed-in caller and searches the public YouTube and Spotify catalogues. It does not access private user libraries or play audio. Its catalogue search uses public web endpoints and may need adjustment if either provider changes those endpoints.
+ 
 ## Gig mode by role
 - Each instrument role puts its own fields first in gig mode, in this order (`GIG_FIELDS` in the page):
   - Singer: Lyrics, Key, Structure.
