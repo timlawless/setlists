@@ -75,6 +75,7 @@ iPhone and Android, small-phone layout, two-pane or one-pane layout on wide scre
   against the live database from a real device.
 - **Add Song dialog:** Create a new song is the first thing in the dialog, above the search box and the song list (commit
   `b9b2025`, merged in PR #20). Nothing else in the dialog changed. Not tested on real devices.
+- **Link cleaning, first part (29 November 2026):** the lyrics link is now cleaned with `cleanLink` when Song Details is saved (an unusable link is refused with "Check the lyrics link"), links added under Sheet music, tabs and other links are cleaned and refused the same way, and the lyrics link is cleaned wherever it is shown in the setlist row summary and gig mode. These places use `cleanWebLink`, a small stricter wrapper around `cleanLink` that also refuses text containing spaces and addresses with no dot in the host, because headless Chromium turned "not a link at all" into `https://not%20a%20link%20at%20all/` through `cleanLink` itself (Node's URL parser rejects it, so Node tests alone missed it). `cleanLink` and `core/src/links.ts` have the same weakness and were not changed (backlog 44), so the existing suggested, Spotify, Moises and chords/bass-line links still use it as before. 13 Node tests in `test/links.test.mjs` run the page's own functions and guard those places. Deliberately NOT changed, to avoid conflicts with the unmerged `chatgpt-dev` UI and Listen work: the YouTube link on save, the Song Details link boxes, the "Your current link" lyrics item and the sheet music and tab list display (backlog 43). The chords and bass-line field was also left untouched on Tim's instruction until its link generation is reviewed (backlog 42). A side effect to expect: saving a song whose stored lyrics link is uncleaned writes the cleaned link and adds a "lyrics link edited" History entry. Tested in headless Chromium with the real page, a stubbed Supabase and a seeded song (10 of 10 checks: row summary and gig mode links cleaned, Save and Add link queue cleaned links, junk refused with a message and nothing queued, no page errors); not tested on a real phone or against the live database.
 - The GetSongBPM link was removed from the footer while no key is in use.
 
 ## 3. State of the work
@@ -90,14 +91,14 @@ iPhone and Android, small-phone layout, two-pane or one-pane layout on wide scre
 - **Waiting:** the email service for reset and sign-in codes (SQL v7 needs it), the GetSongBPM API key, and a second lookup
   source for songs Song Finder cannot find.
 - **Not built:** Google sign-in, history restore, MusicBrainz and merging lookup sources, full lyrics text, per-band app icon,
-  high-contrast mode, `cleanLink` on every stored link (the new Spotify and Moises boxes use it; lyrics and YouTube links do not yet), automatic finding of the most popular YouTube and Spotify link.
+  high-contrast mode, `cleanLink` on every stored link (done for suggested, progression, Spotify, Moises and added links and for the lyrics link on save; the remaining sites are backlog 43), automatic finding of the most popular YouTube and Spotify link.
 
 ## 4. Next tasks, in order
 1. Test the latest changes on real devices: the guitar or bass switch and Use in the right-hand panel and the phone layout,
    the overwrite question, the Open button size, gig mode, and the compact panel on a real desktop.
 2. Help Tim finish the email setup and test reset and sign-in codes in the installed iPhone app.
 3. Test offline editing on real devices (airplane mode, then a deliberate conflict from a second account).
-4. Apply `cleanLink` to every stored link (a gap against `AGENTS.md`). The page already uses it for suggested links.
+4. Finish applying `cleanLink` to every stored link (a gap against `AGENTS.md`). The first part is done (see section 2); the rest waits for ChatGPT's Listen field and UI cleanup to merge, then needs a fresh audit from `main` (roadmap backlog 43). Leave the chords and bass-line field alone until backlog 42 has been reviewed.
 5. Restore the missing v3-v8 migration files and `check_schema.sql`, and put the earlier permission tests in the repository. The v11 tests were run on an in-memory Postgres and are not stored yet. The offline queue/state tests are stored; live SQL integration still needs a non-production Supabase run.
 6. Improve progression lookup coverage if useful. Real-song testing confirms the deployed Songsterr lookup works for some versions, but less well-known or alternate versions may fall back to search links. Manual progression entry and pasted links are the supported fallback; do not treat search links as direct tab pages.
 7. Google sign-in and history restore.
@@ -109,6 +110,7 @@ iPhone and Android, small-phone layout, two-pane or one-pane layout on wide scre
 12. Tidy the published `app/` folder. `app/index.html.codex-before-auth-fix` is a backup copy of an older page, and everything
     in `app/` is public. `app/setlist-pwa-v2/index.html` is the redirect from the old address and should stay. Move or delete
     the backup only when Tim agrees.
+13. Review how the chords and bass-line progression links are generated. Tim found issues with it and asked for that field to be left alone for now (roadmap backlog 42).
 
 ## 5. Things learned the hard way
 - Use `@supabase/supabase-js@2` from the CDN. An older pinned version rejected the newer `sb_publishable_` keys and

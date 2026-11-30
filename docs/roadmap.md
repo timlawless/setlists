@@ -160,8 +160,8 @@ The earlier plan is kept below (steps 1 to 7) with the outcome of each step, so 
 8. [ ] **History restore.** A Restore button on a history entry, recorded as a new change.
 9. [ ] **Housekeeping.** Keep the SQL files and the tests in the repository (`sql/` already exists), reuse `core/`
        where it fits (link cleaner, offline tests), and show an app version number in the menu.
-       Also: apply `cleanLink` to every stored link, as `AGENTS.md` requires (the web app currently only checks for http
-       and https).
+       Also: apply `cleanLink` to every stored link, as `AGENTS.md` requires (first part done on 29 November 2026; see
+       backlog 41 and 43).
 
 ## Phase 1 offline reliability
 - [x] **Stage 1 – separate connectivity and access state.** Frontend state model tracks browser connectivity,
@@ -273,7 +273,11 @@ Add a row for each change. Source says who suggested it. Priority is Now, Next o
 | 38 | Offline queue accepts reason-only notes | Claude | After the Codex offline modules were merged, the queue rejected the `note` item, so a reason typed alone was refused. `app/offline-queue.mjs` now accepts it, with 3 tests, and a stale duplicate test file was removed from the published `app/` folder. Commit `7e90b7d`, in `main`. Needs a test on a real device against the live database. | Now | Built |
 | 39 | Add Song: Create a new song at the top | You | The Create a new song form was below the whole song list. It is now the first thing in the Add Song dialog, above the search box and the list. No SQL. Commit `b9b2025`, in `main`. Needs a look on real phones and tablets. | Now | Built |
 | 40 | Tester guide and go-live checklist: instrument roles | Claude | The tester guide now says roles are chosen under Band members and access and describes what gig mode shows for each role. The go-live checklist has a new section B14 with role and gig mode checks for real devices. Docs only. | Now | Done |
-| 41 | (add your next change here) |  |  |  |  |
+| 41 | Link cleaning, first part | You | The lyrics link and links added under Sheet music, tabs and other links go through `cleanLink` when saved (an unusable link is refused with a message), and the lyrics link is cleaned where it is shown in the setlist row summary and gig mode. They use a stricter wrapper (`cleanWebLink`) that also refuses text with spaces and hosts with no dot. 13 Node tests added (`test/links.test.mjs`). Checked in headless Chromium with a stubbed database (10 of 10); not tested on a real phone. | Now | Built |
+| 42 | Chords and bass-line field: review how the links are generated | You | Tim found issues with how the progression links in this field are generated, and asked for it to be left alone for now. The link-cleaning work deliberately did not touch it. The specific issues still need writing down. | Next | Idea |
+| 43 | Link cleaning, remaining sites | Claude | After the Listen field and the UI cleanup on `chatgpt-dev` are merged, re-audit from `main`: the YouTube/Listen link on save and when shown, the Song Details link boxes, the "Your current link" lyrics item and the sheet music and tab list display. Consider moving `cleanLink` into a tested module. | Next | Planned |
+| 44 | Harden `cleanLink` itself | Claude | In a real browser `cleanLink` turned "not a link at all" into `https://not%20a%20link%20at%20all/` (Node's URL parser rejects it, so the Node tests missed it). The new link sites use a stricter wrapper, `cleanWebLink`; `cleanLink` and `core/src/links.ts` are unchanged. Fixing the shared function also changes the suggested, Spotify, Moises and chords/bass-line links, so it waits for the review in backlog 42. | Next | Planned |
+| 45 | (add your next change here) |  |  |  |  |
 
 ## Decisions since the earlier plan
 - **Songs belong to the band, not to a setlist.** A change to a song applies in every setlist. Per-setlist overrides
