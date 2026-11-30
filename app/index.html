@@ -1805,7 +1805,9 @@ $('split').onclick = async (e) => {
       Object.assign(song, set); const l = libFor === bandId ? lib.find((x) => x.id === sid) : null; if (l) Object.assign(l, set);
       const autoNotice = autosavedLinkNotices[sid];
       if (!autoNotice || set[autoNotice.field] !== autoNotice.url) delete autosavedLinkNotices[sid];
-      enqueue({ t: 'song', sid, label: song.title, base, set, note: art.querySelector('[data-r="reason"]').value.trim() || null }); render();
+      const saved = await enqueue({ t: 'song', sid, label: song.title, base, set, note: art.querySelector('[data-r="reason"]').value.trim() || null });
+      if (saved && autoNotice && set[autoNotice.field] === autoNotice.url) say('Link saved automatically');
+      render();
     }
     else if (a === 'remove') { if (confirm('Remove this song from the setlist?')) { const x = items[i]; items.splice(i, 1); openId = null; enqueue({ t: 'slRemove', id: x.id, label: x.songs.title }); render(); } }
     else if (a === 'delsong') {
@@ -1861,7 +1863,7 @@ $('split').onclick = async (e) => {
       const pick = b.dataset.s !== undefined ? lyr.searches[+b.dataset.s] : lyr.cands[+b.dataset.k]; if (!pick) return;
       const box = art.querySelector('[data-f="lyrics_url"]'), cur = box.value.trim();
       if (cur && cur !== pick.url && !confirm(`Replace your current lyrics link?\n\nCurrent: ${cur}\nNew: ${pick.url}`)) return; // never overwrite without permission
-      box.value = pick.url; art.querySelector('[data-a="save"]')?.click(); // Use saves straight away, the same as Save changes
+      box.value = pick.url; autosavedLinkNotices[sid] = { field: 'lyrics_url', url: pick.url }; art.querySelector('[data-a="save"]')?.click(); // Use saves straight away, the same as Save changes
     }
     else if (a === 'lyrclear') { art.querySelector('[data-f="lyrics_url"]').value = ''; drawLyr(art); say('Cleared. Tap Save changes to remove the link.'); }
     else if (a === 'addlink') {
