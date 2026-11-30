@@ -1560,6 +1560,8 @@ function cleanLink(input) { // the cleanLink rule from core/src/links.ts: http a
   for (const k of [...u.searchParams.keys()]) if (TRACKING.test(k)) u.searchParams.delete(k);
   return u.toString();
 }
+// Stricter wrapper used for links added under Sheet music, tabs and other links. Some browsers accept words with spaces, or a single word, as a "valid" address, so those are refused here.
+const cleanWebLink = (v) => { const raw = String(v ?? '').trim(); if (!raw || /\s/.test(raw)) return ''; const c = cleanLink(raw); try { return c && new URL(c).hostname.includes('.') ? c : ''; } catch { return ''; } };
 const searchLinks = (title, artist) => { // always available, even offline or before the lookup function is set up
   const q = enc(`${artist} ${title}`.trim());
   return [
@@ -1827,7 +1829,7 @@ $('split').onclick = async (e) => {
     }
     else if (a === 'lyrclear') { art.querySelector('[data-f="lyrics_url"]').value = ''; drawLyr(art); say('Cleared. Tap Save changes to remove the link.'); }
     else if (a === 'addlink') {
-      const g = (k) => art.querySelector(`[data-l="${k}"]`).value.trim(), url = norm(g('url')); if (!url) return say('Add a link first');
+      const g = (k) => art.querySelector(`[data-l="${k}"]`).value.trim(), raw = g('url'), url = cleanWebLink(raw); if (!url) return say(raw ? 'That does not look like a valid web link.' : 'Add a link first');
       const row = { id: uuid(), band_id: bandId, song_id: sid, kind: g('kind'), label: g('label'), url, added_by: user.id };
       const saved = await enqueue({ t: 'linkAdd', row, label: items[i].songs.title });
       if (saved) { art.querySelector('[data-l="url"]').value = ''; art.querySelector('[data-l="label"]').value = ''; }
