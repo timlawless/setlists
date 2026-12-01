@@ -50,19 +50,22 @@ with sync_playwright() as p:
     pg.evaluate("window.__t=[]; new MutationObserver(()=>window.__t.push(document.getElementById('toast').textContent)).observe(document.getElementById('toast'),{childList:true,characterData:true,subtree:true})")
     toasts = lambda: pg.evaluate('window.__t')
     queue = lambda: json.loads(pg.evaluate("localStorage.getItem('q:u1')") or '[]')
-    pg.click('#list article .rowmain'); pg.wait_for_selector('[data-l="url"]')
+    pg.click('#list article .rowmain')
+    # Newer versions of the page keep the Sheet music, tabs and other links form inside a collapsed "More fields" section; older ones show it directly.
+    reveal = lambda: pg.evaluate("document.querySelectorAll('details[data-more]').forEach((d) => { d.open = true; })")
+    reveal(); pg.wait_for_selector('[data-l="url"]', state='visible')
 
-    pg.fill('[data-l="url"]', DIRTY); pg.fill('[data-l="label"]', 'Tab'); pg.click('[data-a="addlink"]'); pg.wait_for_timeout(300)
+    reveal(); pg.fill('[data-l="url"]', DIRTY); pg.fill('[data-l="label"]', 'Tab'); pg.click('[data-a="addlink"]'); pg.wait_for_timeout(300)
     adds = [o for o in queue() if o['t'] == 'linkAdd']
     check('a Google-wrapped link is queued as the clean address', adds and adds[-1]['row']['url'] == CLEAN, json.dumps(adds[-1:]))
 
     for junk in ('not a link at all', 'hello'):
         pg.wait_for_timeout(500); before = queue(); t0 = len(toasts())
-        pg.fill('[data-l="url"]', junk); pg.click('[data-a="addlink"]'); pg.wait_for_timeout(300)
+        reveal(); pg.fill('[data-l="url"]', junk); pg.click('[data-a="addlink"]'); pg.wait_for_timeout(300)
         check('"%s" is refused with a message' % junk, any('valid web link' in x for x in toasts()[t0:]), str(toasts()[t0:]))
         check('"%s" queues nothing' % junk, queue() == before)
 
-    t0 = len(toasts()); pg.fill('[data-l="url"]', ''); pg.click('[data-a="addlink"]'); pg.wait_for_timeout(300)
+    t0 = len(toasts()); reveal(); pg.fill('[data-l="url"]', ''); pg.click('[data-a="addlink"]'); pg.wait_for_timeout(300)
     check('an empty box still says Add a link first', any('Add a link first' in x for x in toasts()[t0:]), str(toasts()[t0:]))
     check('no page errors', not errors, '; '.join(errors))
     browser.close()
