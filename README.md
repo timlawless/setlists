@@ -10,7 +10,7 @@ Live app: https://timlawless.github.io/setlists/
 |---|---|
 | `app/` | Live PWA files published to GitHub Pages: `index.html`, `config.js`, service worker, manifest, icons and the offline modules (`offline-queue.mjs`, `offline-state.mjs`, `offline-recovery.mjs`). |
 | `core/` | Platform-free TypeScript logic and tests. The web app does not yet import this library. |
-| `test/` | Node tests for the offline modules in `app/`, and a SQL integration test for the offline RPC (not yet run against Supabase). |
+| `test/` | Node tests for the offline modules and link cleaning in `app/`, a SQL integration test for the offline RPC (not yet run against Supabase), and `test/browser/` with an optional browser check. |
 | `docs/` | Project documentation: architecture, roadmap, tester guide and go-live checklist. Not published. |
 | `sql/` | Supabase SQL files. Run in the documented order. Never publish these files. |
 | `prototype/` | UI prototype/reference, not the live application. |
@@ -37,6 +37,12 @@ Offline modules in `app/` (from the repository root, no install needed):
 
 ```bash
 node --test test/*.test.mjs
+```
+
+Optional browser check for links added under Sheet music, tabs and other links (needs `pip install playwright` and `playwright install chromium` once; runs the real page with a stubbed database):
+
+```bash
+python test/browser/links-browser-check.py
 ```
 
 `core/` library:

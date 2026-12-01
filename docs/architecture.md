@@ -295,12 +295,13 @@ Instrument roles (singer, guitarist, bassist, drummer, keyboards, backing singer
 ## Lyrics and links
 - Each song has a lyrics link. A text box for the band's own lyrics or cues is wanted later. The app never supplies or fetches lyrics.
 - Links are checked with the `cleanLink` rule (http and https only, pasted Google redirect links unwrapped, tracking
-  parameters removed). The web app applies it to suggested links, the Spotify, Moises, chords and bass-line links, and, since
-  29 November 2026, to the lyrics link and links added under Sheet music, tabs and other links when they are saved, and to
-  the lyrics link where it is shown in the row summary and gig mode. These newer sites use `cleanWebLink`, a stricter
-  wrapper that also refuses text with spaces and hosts with no dot, because a real browser accepted "not a link at all"
-  through `cleanLink` itself (roadmap backlog 44). Still only checked for http and https: the YouTube link
-  on save and stored links shown in Song Details and the sheet music and tab list (roadmap backlog 43).
+  parameters removed). The web app applies it to suggested links and to the Spotify, Moises, chords and bass-line links,
+  and, since 29 November 2026, to links added under Sheet music, tabs and other links. That newer site uses
+  `cleanWebLink`, a stricter wrapper that also refuses text with spaces and hosts with no dot, because a real browser
+  accepted "not a link at all" through `cleanLink` itself (roadmap backlog 44). Still only checked for http and https: the
+  YouTube link on save, the lyrics link, and stored links shown in Song Details and the sheet music and tab list (backlog 43).
+  The Lyrics field is not only a link field: it is meant to take pasted lyrics text later (backlog 45), so it is not forced
+  to be a link yet.
 - Lyrics are copyrighted. Text a band pastes is stored on the server and shared with that band, so keep it members-only
   (row-level security), with no public pages and no bulk import. For a free, non-commercial band tool the risk is lower
   but not zero. If this grows, consider a licensed lyrics provider (check current terms). This is not legal advice.

@@ -53,17 +53,8 @@ test('cleanWebLink refuses text with spaces even where the URL parser would enco
   assert.equal(cleanWebLink('https://example.com/my song'), '');
 });
 
-// Guards for the places that were switched to cleanLink. They check the page source, not behaviour in a browser.
+// Guard for the place that was switched to cleanWebLink. It checks the page source, not behaviour in a browser.
 test('links added under Sheet music, tabs and other links are cleaned before they are saved', () => {
   assert.match(src, /url = cleanWebLink\(raw\)/);
   assert.doesNotMatch(src, /url = norm\(g\('url'\)\)/);
-});
-test('the lyrics link is cleaned before Save compares and stores it', () => {
-  assert.match(src, /const ly = cleanWebLink\(p\.lyrics_url\)/);
-  assert.match(src, /Check the lyrics link\./);
-});
-test('the lyrics link is never shown without being cleaned', () => {
-  assert.doesNotMatch(src, /safe\(s\.lyrics_url\)/);
-  assert.doesNotMatch(src, /[^b]cleanLink\(s\.lyrics_url\)/);
-  assert.doesNotMatch(src, /href="\$\{esc\(s\.lyrics_url\)\}"/);
 });
