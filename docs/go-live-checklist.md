@@ -142,6 +142,19 @@ checks below focus on those and then repeat a quick sanity pass.
 - [ ] Song details: your role's fields (lyrics, chords, song structure, notes) come before the other fields, and BPM, key and time signature stay in the grid.
 - [ ] Gig mode on a phone and on a tablet, held sideways on a music stand, with each role: nothing is cut off or hidden behind the metronome bar, and the text can be read at arm's length.
 
+### 15. First-time journey after joining (needs real phones; automated checks use a stand-in database only)
+- [ ] With a brand-new email, tap an invite link on a phone that is signed out and accept it. You land on a **Welcome to [band]** card with your access level, six instrument tick boxes and a button for each setlist, and the first setlist's songs are already listed under it. The page is never blank.
+- [ ] The setlist showing is the band's first-created setlist, not the one the band owner last used.
+- [ ] Tick an instrument in the card: "Roles saved" appears and the tick stays. Menu, **Band members and access**, **My roles in this band** shows the same tick.
+- [ ] Tap a different setlist in the card: it opens and the card goes away. Reload: the card does not come back and the same setlist opens.
+- [ ] Tap **Got it** on another new account: the card goes away and does not return.
+- [ ] Sign in again as someone who joined a long time ago: no Welcome card.
+- [ ] A band with no setlists, joined as a Viewer: the card and the page say to ask an Owner, Admin or Editor; no create box. Joined as an Editor: the card says to create the first one and the box is there.
+- [ ] A band whose first setlist is empty: a boxed note says it has no songs yet and points to the setlist list at the top.
+- [ ] Join by typing a code on the "Welcome! You are not in a band yet" card instead of using a link: the same Welcome card appears.
+- [ ] Airplane mode on a phone that has never opened this band, then open the app: "Could not load your band" with **Try again**, not "You are not in a band yet". Switch the connection on, tap Try again: the band loads.
+- [ ] iPhone: join in Safari, then install and sign in inside the installed app. (The Welcome card shows in the browser you joined in; the installed app has its own storage, so it does not repeat it there.)
+
 ## C. Before you invite anyone
 - [ ] Keep the previous `index.html` so you can roll back (GitHub keeps every version).
 - [ ] Create the band with your account. Choose its link ending. Add a few songs and a setlist.

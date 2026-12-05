@@ -176,6 +176,7 @@ body.dual #pane .actbar{top:0}
 body.dual #pane article.pane{padding:10px}
 details[data-more]{margin-top:10px;border-top:1px solid var(--line)}
 details[data-more]>summary{cursor:pointer;padding:10px 0;color:var(--mute);font-size:14px}
+#welcome{border-top:6px solid var(--accent)}#welcome h2{margin:0 0 4px;font-size:20px}#welcome h3{margin:14px 0 6px}#welcome .row button[aria-current=true]{border-color:var(--accent)}
 #auth.new{border-top:6px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--card))}
 #auth.new #authTitle{color:var(--accent)}#authIntro{margin:2px 0 10px;color:var(--mute);font-size:14px}
 html.booting #auth{display:none}#boot{display:none;text-align:center;padding:28px 12px}html.booting #boot{display:block}
@@ -266,9 +267,11 @@ body.dual #pane{top:calc(var(--hdrH,58px) + 8px);height:calc(100vh - var(--hdrH,
     </div>
   </section>
   <div id="app" hidden>
+    <section id="welcome" class="card" hidden></section>
+    <div id="loadFail" class="card" hidden><b>Could not load your band.</b><p>Check your connection and try again. If you have just joined a band, you are already in it.</p><div class="row"><button id="loadRetry" class="primary">Try again</button></div></div>
     <div id="nobands" class="card" hidden><b>Welcome! You are not in a band yet.</b><p>Got an invite code from your band? Type it here.</p><div class="row"><input id="joinCode2" placeholder="Invite code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"><button id="joinBand2" class="primary">Join band</button></div><p><small>Starting a band yourself?</small></p><button data-open="menu">Create a new band</button></div>
-    <div id="nosl" class="card" hidden><b>No setlists yet.</b><div class="row"><input id="slNew2" placeholder="Setlist name"><button id="slMake2" class="primary">Create setlist</button></div></div>
-    <div id="sl" hidden><div id="split"><div id="left"><div class="row" style="margin:0 0 10px"><button id="addBtn" class="primary">+ Add song</button><button id="gigBtn">Gig mode</button></div><div id="list"></div></div><aside id="pane"></aside></div><p id="emptySl" hidden><small>This setlist is empty. Add a song to start.</small></p></div>
+    <div id="nosl" class="card" hidden><b>No setlists yet.</b><p id="noslMsg"></p><div class="row"><input id="slNew2" placeholder="Setlist name"><button id="slMake2" class="primary">Create setlist</button></div></div>
+    <div id="sl" hidden><div id="split"><div id="left"><div class="row" style="margin:0 0 10px"><button id="addBtn" class="primary">+ Add song</button><button id="gigBtn">Gig mode</button></div><div id="list"></div></div><aside id="pane"></aside></div><div id="emptySl" class="card" hidden></div></div>
   </div>
 <p style="text-align:center"><small>BPM and key data from <a href="https://songfinder.dev" target="_blank" rel="noopener">Song Finder</a></small></p>
 </main>
@@ -391,7 +394,7 @@ const must = async (p) => {
 };
 
 let user = null, bandId = null, setlistId = null, items = [], openId = null, bandRows = [];
-let matches = [], cands = [], forcePick = null;
+let matches = [], cands = [], forcePick = null, loadFailed = false; // loadFailed: the band, its setlists or the open setlist could not be read and nothing was saved on this device
 const ck = (k) => `c:${user.id}:${k}`;
 async function cached(k, fn) { // read from Supabase, keep a copy for offline viewing
   const mine = localStorage.getItem(k);
@@ -832,19 +835,51 @@ $('accentReset').onclick = () => bandId && saveAccent('');
 // ---- roles
 const ROLES = [['singer', 'Singer'], ['guitarist', 'Guitarist'], ['bassist', 'Bassist'], ['drummer', 'Drummer'], ['keyboards', 'Keyboards'], ['backing', 'Backing singer']];
 const myRoles = () => bandRows.find((x) => x.bands.id === bandId)?.roles || [];
-function drawRoles() {
-  const mine = myRoles();
-  $('roles').innerHTML = ROLES.map(([v, l]) => `<label style="display:flex;gap:6px;align-items:center;color:var(--ink);margin:0;flex:0 0 auto"><input type="checkbox" value="${v}" style="width:auto" ${mine.includes(v) ? 'checked' : ''}> ${l}</label>`).join('');
-}
-$('roles').onchange = async () => {
+const roleBoxes = (mine) => ROLES.map(([v, l]) => `<label style="display:flex;gap:6px;align-items:center;color:var(--ink);margin:0;flex:0 0 auto"><input type="checkbox" value="${v}" style="width:auto" ${mine.includes(v) ? 'checked' : ''}> ${l}</label>`).join('');
+function drawRoles() { $('roles').innerHTML = roleBoxes(myRoles()); }
+async function saveMyRoles(box) {
   if (!bandId) return;
-  const roles = [...$('roles').querySelectorAll('input:checked')].map((i) => i.value);
+  const roles = [...box.querySelectorAll('input:checked')].map((i) => i.value);
   try {
     await must(sb.from('band_members').update({ roles }).eq('band_id', bandId).eq('user_id', user.id));
     const r = bandRows.find((x) => x.bands.id === bandId); if (r) r.roles = roles;
     say('Roles saved'); render();
-  } catch { drawRoles(); }
+  } catch { drawRoles(); drawWelcome(); }
+}
+$('roles').onchange = () => saveMyRoles($('roles'));
+
+// ---- welcome card: shown once, on this device, to someone who has just joined a band
+const welcomeKey = (id = bandId) => (user && id ? `welcome:${user.id}:${id}` : '');
+const welcomeOn = () => { try { return !!welcomeKey() && localStorage.getItem(welcomeKey()) === '1'; } catch { return false; } };
+function markWelcome(id) { try { if (user && id) localStorage.setItem(welcomeKey(id), '1'); } catch {} }
+function dismissWelcome() { try { localStorage.removeItem(welcomeKey()); } catch {} drawWelcome(); }
+const WELCOME_LEVEL = { owner: 'the Owner of this band', admin: 'an Admin: you can change songs, setlists and members', editor: 'an Editor: you can change songs and setlists', viewer: 'a Viewer: you can look at everything and use the metronome and gig mode' };
+function drawWelcome() {
+  const w = $('welcome'), show = !!user && !!bandId && !loadFailed && welcomeOn();
+  w.hidden = !show; if (!show) return;
+  const name = bandRows.find((x) => x.bands.id === bandId)?.bands.name || 'your band', lists = [...$('setlist').options];
+  const here = lists.find((o) => o.value === setlistId)?.text;
+  w.innerHTML = `<h2>Welcome to ${esc(name)}!</h2>
+  <p>You joined as ${esc(WELCOME_LEVEL[myLevel()] || 'a member')}.</p>
+  <h3>1. What do you play? <small>(optional, and you can change it later under Band members and access)</small></h3>
+  <div class="row" id="wRoles">${roleBoxes(myRoles())}</div>
+  <p><small>Your choice decides which information comes first in gig mode.</small></p>
+  <h3>2. Open a setlist</h3>
+  ${lists.length
+    ? `<p><small>${here ? `You are looking at “${esc(here)}”. ` : ''}Tap a setlist to open it. You can switch any time from the list at the top of the screen.</small></p><div class="row">${lists.map((o) => `<button data-wsl="${esc(o.value)}"${o.value === setlistId ? ' aria-current="true"' : ''}>${esc(o.text)}${o.value === setlistId ? ' (showing now)' : ''}</button>`).join('')}</div>`
+    : `<p><small>${canEdit() ? 'Your band has no setlists yet. Create the first one below.' : 'Your band has not made a setlist yet. Ask an Owner, Admin or Editor to create one, and it will appear here.'}</small></p>`}
+  <div class="row"><button id="wDone" class="primary">Got it</button></div>`;
+}
+$('welcome').onchange = (e) => { if (e.target.closest('#wRoles')) saveMyRoles($('wRoles')); };
+$('welcome').onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'wDone') return dismissWelcome();
+  const id = b.dataset.wsl; if (!id) return;
+  dismissWelcome();
+  if (id !== setlistId) { $('setlist').value = id; closeGig(); openId = null; await loadSetlist(); }
+  window.scrollTo(0, 0);
 };
+$('loadRetry').onclick = () => { loadFailed = false; render(); loadBands(); };
 
 // ---- band logo (stored on the band as a small image)
 const okLogo = (u) => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u || '');
@@ -1131,11 +1166,11 @@ async function redeemPending() { // after sign-in, a code from an invite link jo
   const code = pendingInvite(); if (!code || !user) return;
   const id = await joinWith(code);
   if (id || !joinOffline) { try { localStorage.removeItem('pendingInvite'); } catch {} }
-  if (id) { localStorage.setItem('band', id); justJoined = id; }
+  if (id) { localStorage.setItem('band', id); justJoined = id; markWelcome(id); }
 }
 async function joinFromInput(inp) {
   const id = await joinWith(inp.value); if (!id) return;
-  inp.value = ''; localStorage.setItem('band', id); justJoined = id; $('menu').close(); await loadBands();
+  inp.value = ''; localStorage.setItem('band', id); justJoined = id; markWelcome(id); $('menu').close(); await loadBands();
 }
 $('joinBand').onclick = () => joinFromInput($('joinCode'));
 $('joinBand2').onclick = () => joinFromInput($('joinCode2'));
@@ -1408,6 +1443,7 @@ sb.auth.onAuthStateChange((e, s) => {
 
 // ---- bands and setlists
 async function loadBands(immediateSync = false) {
+  loadFailed = false;
   if (!user) { bandRows = []; bandId = setlistId = null; items = []; $('band').replaceChildren(); $('setlist').replaceChildren(); return render(); }
   await redeemPending(); await loadQ(); await flush(false, immediateSync, immediateSync);
   try {
@@ -1417,7 +1453,7 @@ async function loadBands(immediateSync = false) {
     pickBandFromHash();
     await loadBand();
     if (justJoined) { const nm = bandRows.find((x) => x.bands.id === justJoined)?.bands?.name; justJoined = null; if (nm) say(`You have joined “${nm}”`); }
-  } catch { render(); }
+  } catch { loadFailed = true; render(); }
 }
 async function loadBand() {
   bandId = $('band').value || null; localStorage.setItem('band', bandId || '');
@@ -1427,7 +1463,7 @@ async function loadBand() {
     $('setlist').replaceChildren(...lists.map((l) => new Option(l.name, l.id)));
     const pick = [forcePick, r?.last_setlist_id, localStorage.getItem('sl' + bandId)].find((id) => id && lists.some((l) => l.id === id)); forcePick = null; if (pick) $('setlist').value = pick;
     await loadSetlist();
-  } catch { render(); }
+  } catch { loadFailed = true; render(); }
 }
 function rememberSetlist() { // save the last-used setlist for this band on your account
   const r = bandRows.find((x) => x.bands.id === bandId); if (!r || !setlistId || r.last_setlist_id === setlistId) return;
@@ -1435,13 +1471,14 @@ function rememberSetlist() { // save the last-used setlist for this band on your
   sb.from('band_members').update({ last_setlist_id: setlistId }).eq('band_id', bandId).eq('user_id', user.id).then(() => {}, () => {});
 }
 async function loadSetlist() {
+  loadFailed = false;
   setlistId = $('setlist').value || null; if (bandId) localStorage.setItem('sl' + bandId, setlistId || ''); rememberSetlist();
   try {
     const rows = setlistId ? await cached(ck('items:' + setlistId), () => must(sb.from('setlist_songs').select('id,position,songs(*)').eq('setlist_id', setlistId).is('deleted_at', null).order('position'))) : [];
     const fresh = rows.filter((r) => r.songs && !r.songs.deleted_at);
     const same = quietRefresh && JSON.stringify(fresh) === JSON.stringify(items); quietRefresh = false;
     items = fresh; if (same && $('split').contains(document.activeElement)) return; // nothing changed and you are typing: leave the screen alone
-  } catch { items = []; quietRefresh = false; }
+  } catch { items = []; quietRefresh = false; loadFailed = true; }
   render();
 }
 $('band').onchange = () => { closeGig(); paneClosed = false; loadBand(); }; $('setlist').onchange = () => { closeGig(); paneClosed = false; openId = null; loadSetlist(); };
@@ -1486,11 +1523,14 @@ function render() {
   document.documentElement.classList.remove('booting');
   drawInviteNote(); drawInstall(); document.body.classList.toggle('out', !user);
   $('auth').hidden = !!user && !recovering; $('app').hidden = !user || recovering; if (!user) return;
-  $('nobands').hidden = !!bandId; $('nosl').hidden = !bandId || !!setlistId; $('sl').hidden = !setlistId;
+  $('loadFail').hidden = !loadFailed; $('nobands').hidden = !!bandId || loadFailed; $('nosl').hidden = !bandId || !!setlistId || loadFailed; $('sl').hidden = !setlistId;
   $('band').hidden = bandRows.length < 2; $('bandTitle').hidden = bandRows.length !== 1; if (bandRows.length === 1) $('bandTitle').textContent = bandRows[0].bands.name;
   $('setlist').hidden = !$('setlist').options.length;
-  $('emptySl').hidden = items.length > 0;
-  const ce = canEdit(); $('addBtn').hidden = !ce; $('slNew2').parentElement.hidden = !ce; $('slSec').hidden = !ce;
+  const ce = canEdit(), others = $('setlist').options.length > 1;
+  $('noslMsg').textContent = ce ? 'Create the first setlist for your band, then add songs to it.' : 'Your band has not made a setlist yet. Ask an Owner, Admin or Editor to create one, and it will appear here.';
+  $('emptySl').hidden = items.length > 0 || loadFailed;
+  $('emptySl').textContent = (ce ? 'This setlist has no songs yet. Tap + Add song to put the first one in.' : 'This setlist has no songs yet. Ask an Editor to add some.') + (others ? ' You can also open a different setlist from the list at the top.' : '');
+  drawWelcome(); $('addBtn').hidden = !ce; $('slNew2').parentElement.hidden = !ce; $('slSec').hidden = !ce;
   drawPaneBtn();
   if (dual() && !paneClosed && !items.some((x) => x.songs.id === openId)) openId = items[0]?.songs.id ?? null; // two panes show a song, unless the person closed the panel
   $('list').innerHTML = items.map(card).join('');
