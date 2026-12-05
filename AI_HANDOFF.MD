@@ -329,3 +329,24 @@ Decisions and trade-offs:
 - Deferred ideas from Tim: Delete song for owners and admins only (roadmap backlog 46) and a Move to another Setlist option (backlog 47). Neither is started.
 
 Still outstanding: real-device testing (task 15 above). No test file was added for this change; the measurements came from the existing headless scripts and are not stored in the repository.
+
+## UI Stage 2A: Song Details usability (2026-12-05)
+First pass of Stage 2 (Song Details only). Consistency (2B) and intermediate-width layouts (2C) are not started and wait for review of this pass. Changes in `app/index.html` only: six CSS rules and three `rows` values. No SQL, Supabase function, `cleanLink`, JavaScript logic or Stage 1 rule changed.
+- **Field headers:** `.fieldhead` no longer has a fixed minimum height; the 30px (44px on touch) height applies only when the header holds an Open button (`:has(.openbtn)`). Chords and Bass line headers had an empty 30 to 44px gap above their boxes.
+- **Guitar chords / Bass line switch:** can shrink (`flex:1 1 180px`, `min-width:0`), buttons do not wrap their text, so the switch and the Find button share one row at 390px and wider. At 360px and 320px the Find button still wraps to its own row.
+- **Action bar:** Move up and Move down are transparent with muted text (full ink colour when enabled); Save stays the only filled button. Sizes unchanged.
+- **Empty boxes:** on phones and tablets (single-pane view) Chords and Bass line start at 3 rows (was 4) and Notes at 2 (was 3). The wide two-pane panel is unchanged.
+Measured in headless Chromium with a stubbed database and a fully filled sample song, not on real devices: Song Details height 927 to 812px at 360px wide, 908 to 794px at 390px, 660 to 597px at 768px. No horizontal overflow from 320 to 1024px wide; light and dark checked at 390px; 65 Node tests and the 7-check links browser check pass.
+Observed, not changed: the row header and the Title, Artist, Key and BPM boxes show the same information on phones (kept, the Title to Key rows are a settled decision); Delete song looks the same as the other tools (Tim said to leave it).
+
+## UI Stage 2B: consistency (2026-12-05)
+Audited the setlist list, gig mode and the Menu, Band members, Band settings, Add song and Sync dialogs at 390px and 768px, light and dark, against the Song Details work. Heading sizes (15px), label sizes (13px), input and button heights (44px on touch) and dialog padding already agree across dialogs, and the list and gig mode needed no change. One inconsistency was fixed:
+- **Dialog title rows:** the title row used `.row` with `flex:1 1 120px` buttons and an inline `flex:3` on the title, so Close was 179px wide on a phone and the Band members title was squeezed to 74px and wrapped. The five inline `style="flex:3"` attributes were removed and one rule added: the title takes the free space, Back and Close keep their own size (Close 69px, Back 107px). Menu, Band members, Band settings, Add song and Sync share it.
+Measured in headless Chromium with a stubbed database, not on real devices. No horizontal overflow from 320 to 1024px; 65 Node tests and the 7-check links browser check pass.
+Observed, not changed: the Menu has three filled buttons (Create band, Join band, Create setlist) and the Add song library puts Delete beside Add at the same size; both are product decisions, not inconsistencies.
+
+## UI Stage 2C: in-between widths (2026-12-05)
+Rendered Song Details and the setlist with the click running at 480, 600, 700, 760, 820, 899, 900, 1000 and 1100px wide, using a long title and artist version to find cramped boxes. One change in `app/index.html`:
+- **Details grid (`.meta-grid`):** one rule, 3 columns with Title 1.5 times the width of the others, from 481px up; 2 columns at 480px and below as before. The old rules (6 columns from 761px, 3 equal columns under 760px and in `body.dual`) were removed. Title is 323px wide at 820px (was 121px) and nothing is cut off from 700px to 899px with a 33-character title. Cost: the six boxes take two rows instead of one at 761 to 899px and in one-pane mode on wide screens. In the two-pane panel Title grows (129 to 166px at 900px) and Artist and Version shrink (129 to 111px), so a long artist version is still cut off there.
+Measured in headless Chromium with a stubbed database, not on real devices. No horizontal overflow from 320 to 1024px; 65 Node tests and the 7-check links browser check pass.
+Observed, not changed: from 480 to 699px the metronome bar is 139px tall while the click runs (dots on their own row); moving that to 600px means changing the phone block that Stage 1 tuned, so it was left. The two-pane breakpoint stays at 900px; at 900 to 1000px the panel is tight, with the tool buttons wrapping to two rows.
