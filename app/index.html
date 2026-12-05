@@ -181,6 +181,30 @@ details[data-more]>summary{cursor:pointer;padding:10px 0;color:var(--mute);font-
 html.booting #auth{display:none}#boot{display:none;text-align:center;padding:28px 12px}html.booting #boot{display:block}
 .save-notice{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 10px;padding:6px 10px;border-radius:8px;background:var(--card);color:var(--text);text-align:center}
 .save-notice[hidden]{display:none}.save-notice.failed{border:1px solid #b42318;color:#b42318}
+/* Touch screens: all four Song Details tool buttons get the full 44px target. */
+@media (pointer:coarse){.detail-ui .songtools>*{min-height:44px}}
+
+/* Short screens, such as a phone held sideways on a music stand. The header and action bar stay pinned but take less height (their buttons keep the full touch size), and gig mode is sized for the height. Portrait phones and desktops are not affected. */
+@media (max-height:500px){
+header{padding:3px 12px}
+.actbar{padding:2px 0}
+body.dual #pane{top:calc(var(--hdrH,58px) + 8px);height:calc(100vh - var(--hdrH,58px) - 8px - var(--barH,96px) - 12px)}
+#gig,body.run #gig{padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:calc(var(--barH,96px) + 16px + env(safe-area-inset-bottom,0px))}
+#gig h1{font-size:clamp(20px,9vh,32px);margin:2px 0 0}
+#gig .tiles{gap:8px;margin:6px 0}
+#gig .tile{padding:4px 10px}
+#gig .tile:not(.key) b{font-size:clamp(28px,13vh,52px)}
+#gig .tile.xl b{font-size:clamp(44px,24vh,96px)}
+#gig .tile.key b{font-size:clamp(20px,9vh,34px)}
+#gig .tile.key.long b{font-size:clamp(14px,10cqi,20px)}
+#gig .panel{padding:8px 10px;margin-bottom:6px}
+#gig .pbody{font-size:clamp(16px,5vh,22px);line-height:1.3}
+#gig .btnlink{padding:8px 12px;font-size:16px}
+#gig .next{margin:6px 0;font-size:15px}
+#gig .gnav{margin-top:6px}
+#gig .gnav button{padding:8px 7px;font-size:15px}
+}
+@media (max-height:500px) and (max-width:699px){#gig .tile.xl b{font-size:clamp(40px,15vh,58px)}}
 </style>
 </head>
 <body class="out">
