@@ -45,6 +45,8 @@ You can also just use it in the browser without installing, but the installed ve
 ## 3. Create your account and join the band
 **If you were sent an invitation link:** tap it, type your email and a password (twice), and tap **Accept invitation and join**. You do not need a code, and your name is optional. Then skip to step 4. If your email already has an account, the app moves you to **Sign in** and adds you to the band when you sign in.
 
+The first time you join a band, a **Welcome** card appears at the top. It says which band you joined and your access level, lets you tick the instrument(s) you play (optional, and you can change it later under Band members and access), and lists the band's setlists so you can open one. Tap **Got it** to hide it; it does not come back. If the band has no setlist yet, the card and the page say so and who can make one.
+
 **If you have a code instead:**
 1. Open the app. Tap **I am new: create my account**.
 2. Fill in the boxes: your name (your bandmates will see it), your email (check the spelling: the app cannot email you while it is
