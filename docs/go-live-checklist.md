@@ -155,6 +155,14 @@ checks below focus on those and then repeat a quick sanity pass.
 - [ ] Airplane mode on a phone that has never opened this band, then open the app: "Could not load your band" with **Try again**, not "You are not in a band yet". Switch the connection on, tap Try again: the band loads.
 - [ ] iPhone: join in Safari, then install and sign in inside the installed app. (The Welcome card shows in the browser you joined in; the installed app has its own storage, so it does not repeat it there.)
 
+### 16. Messages, new songs and the Menu version (needs real phones and a tablet)
+- [ ] Menu (☰), tap **Test tone**: the message "Test tone sent" (or the no-sound warning) shows at the bottom of the screen, above the Menu, not hidden behind it. Do the same with a role tick box in **Band members and access** ("Roles saved") and with **Copy invite link** ("Link copied").
+- [ ] Rename a setlist: "Setlist renamed" shows after the Menu closes. Create a setlist: "Setlist “name” created" shows and the new setlist is open.
+- [ ] Open a song's details, tap **Remove from setlist** and confirm: "Removed “title” from this setlist" shows.
+- [ ] **+ Add song**, type a title in **Create a new song**, tap **Create and add**: the dialog closes, the new song is at the end of the setlist with its details open (Chords, Notes and the rest), the screen has scrolled to it, and a message says it was added.
+- [ ] **+ Add song**, type something that matches nothing in the search box: "No song matching “…”. You can create it above." In a band with no songs at all: "This band has no songs yet. Create the first one above."
+- [ ] The very bottom of the Menu says "Setlist app version: Stage 3, chunk 2". After the next upload, check this line before testing so you know the phone has the new copy.
+
 ## C. Before you invite anyone
 - [ ] Keep the previous `index.html` so you can roll back (GitHub keeps every version).
 - [ ] Create the band with your account. Choose its link ending. Add a few songs and a setlist.
