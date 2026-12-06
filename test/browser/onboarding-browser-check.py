@@ -76,7 +76,8 @@ class Q {
     let out;
     if (this.op === 'select') { out = hit.map((r) => this.expand(r)); if (this.ord) out.sort((a, b) => (a[this.ord] > b[this.ord] ? 1 : a[this.ord] < b[this.ord] ? -1 : 0)); }
     else if (this.op === 'update') { hit.forEach((r) => Object.assign(r, this.v)); out = this.ret ? hit.map((r) => ({ id: r.id })) : null; save(); }
-    else if (this.op === 'insert') { const a = [].concat(this.v); a.forEach((r) => rows.push({ ...r })); out = this.ret ? a : null; save(); }
+    else if (this.op === 'insert') { // like the real database, fill in an id and a creation time when the app sends none
+      const a = [].concat(this.v); a.forEach((r, k) => { const row = { deleted_at: null, ...r }; if (!row.id) row.id = 'g' + Date.now() + k; if (!row.created_at) row.created_at = new Date().toISOString(); rows.push(row); a[k] = row; }); out = this.ret ? a : null; save(); }
     else { db[this.t] = rows.filter((r) => !hit.includes(r)); out = this.ret ? hit : null; save(); }
     if (this.one) { if (!out || !out.length) return this.one === 'single' ? { data: null, error: { code: 'PGRST116', message: 'no rows' } } : { data: null, error: null }; out = out[0]; }
     return { data: out, error: null };

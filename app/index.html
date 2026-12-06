@@ -305,6 +305,7 @@ body.dual #pane{top:calc(var(--hdrH,58px) + 8px);height:calc(100vh - var(--hdrH,
   <div class="row"><input id="chPw" type="password" placeholder="New password (8+ characters)" autocomplete="new-password"><button id="chPwGo">Change password</button></div>
   <div class="row"><button id="instHelp">How to install on your phone</button></div>
   <div class="row"><button id="signOut">Sign out</button></div>
+  <p><small id="appVer"></small></p>
 </dialog>
 
 <dialog id="syncDlg">
@@ -386,7 +387,11 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 const norm = (u) => { u = (u || '').trim(); return !u ? null : /^https?:\/\//i.test(u) ? u : 'https://' + u; };
-const say = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('on'), 3500); };
+// A modal dialog is drawn above everything outside it, so while one is open the message is placed inside it; when it closes the message goes back to the page.
+const APP_VERSION = 'Stage 3, chunk 2'; // change this with every upload, so a stale copy on a phone is easy to spot
+const say = (m) => { const t = $('toast'), host = document.querySelector('dialog[open]') || document.body; if (t.parentNode !== host) host.appendChild(t); t.textContent = m; t.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('on'), 3500); };
+$('appVer').textContent = 'Setlist app version: ' + APP_VERSION;
+document.addEventListener('close', (e) => { const g = $('toast'); if (e.target.tagName === 'DIALOG' && e.target.contains(g)) document.body.appendChild(g); }, true);
 const must = async (p) => {
   const r = await p;
   if (r.error) { say(!r.error.code && /fetch|network/i.test(r.error.message || '') ? 'You seem to be offline. Try again when you have a connection.' : 'Error: ' + r.error.message); throw r.error; }
@@ -1488,10 +1493,10 @@ async function makeSetlist(inp) {
   if (!canEdit()) return say('You have view-only access in this band');
   const name = inp.value.trim(); if (!name || !bandId) return say('Pick a band and type a name');
   const d = await must(sb.from('setlists').insert({ band_id: bandId, name, created_by: user.id }).select().single());
-  inp.value = ''; $('menu').close(); await showSetlist(d.id);
+  inp.value = ''; $('menu').close(); await showSetlist(d.id); say(`Setlist “${name}” created`);
 }
 $('slMake').onclick = () => makeSetlist($('slNew')); $('slMake2').onclick = () => makeSetlist($('slNew2'));
-$('mkBand').onclick = async () => { const b = await must(sb.rpc('create_band', { p_name: $('newBand').value })); $('newBand').value = ''; localStorage.setItem('band', b.id); $('menu').close(); await loadBands(); };
+$('mkBand').onclick = async () => { const nm = $('newBand').value.trim(), b = await must(sb.rpc('create_band', { p_name: $('newBand').value })); $('newBand').value = ''; localStorage.setItem('band', b.id); $('menu').close(); await loadBands(); say(`Band “${nm || 'new band'}” created`); };
 function openMenu() { $('slRename').value = $('setlist').selectedOptions[0]?.text || ''; $('bandSetRow').hidden = !(bandId && isAdmin()); loadMyName(); $('menu').showModal(); }
 $('menuBtn').onclick = openMenu;
 $('memBack').onclick = () => { $('memDlg').close(); openMenu(); }; // one level up: the general settings
@@ -1891,7 +1896,7 @@ $('split').onclick = async (e) => {
       if (saved && autoNotice) { delete autosavedLinkNotices[sid]; say('Link saved automatically'); }
       render();
     }
-    else if (a === 'remove') { if (confirm('Remove this song from the setlist?')) { const x = items[i]; items.splice(i, 1); openId = null; enqueue({ t: 'slRemove', id: x.id, label: x.songs.title }); render(); } }
+    else if (a === 'remove') { if (confirm('Remove this song from the setlist?')) { const x = items[i]; items.splice(i, 1); openId = null; enqueue({ t: 'slRemove', id: x.id, label: x.songs.title }); render(); say(`Removed “${x.songs.title}” from this setlist`); } }
     else if (a === 'delsong') {
       const t = items[i].songs.title;
       if (!confirm(`Delete “${t}” from this band? It will disappear from every setlist.`)) return;
@@ -1975,7 +1980,7 @@ function addToSetlist(song, keepOpen, queueOperation = true) {
 function drawLib() {
   const q = $('songSearch').value.trim().toLowerCase(), used = new Set(items.map((x) => x.songs.id));
   const rows = lib.filter((x) => !q || `${x.title} ${x.artist}`.toLowerCase().includes(q));
-  $('libList').innerHTML = rows.map((x) => `<li><span><b>${esc(x.title)}</b><br><small>${esc([x.artist, x.bpm && x.bpm + ' bpm', x.musical_key].filter(Boolean).join(' · '))}</small></span><span>${used.has(x.id) ? '<span class="pill">In setlist</span>' : `<button data-add="${x.id}" class="primary">Add</button>`} <button data-del="${x.id}">Delete</button></span></li>`).join('') || '<li><small>No songs found</small></li>';
+  $('libList').innerHTML = rows.map((x) => `<li><span><b>${esc(x.title)}</b><br><small>${esc([x.artist, x.bpm && x.bpm + ' bpm', x.musical_key].filter(Boolean).join(' · '))}</small></span><span>${used.has(x.id) ? '<span class="pill">In setlist</span>' : `<button data-add="${x.id}" class="primary">Add</button>`} <button data-del="${x.id}">Delete</button></span></li>`).join('') || `<li><small>${lib.length ? `No song matching “${esc($('songSearch').value.trim())}”. You can create it above.` : 'This band has no songs yet. Create the first one above.'}</small></li>`;
 }
 async function openLibrary() {
   if (!setlistId) return say('Create or pick a setlist first');
@@ -2002,12 +2007,15 @@ $('addNew').onclick = () => {
   if (!setlistId) return say('Create or pick a setlist first');
   const song = { id: uuid(), band_id: bandId, title, artist: $('nArtist').value.trim(), version_label: '', bpm: +$('nBpm').value || null, musical_key: $('nKey').value.trim() || null, time_signature: '4/4', chords: '', root_notes: '', chords_url: null, bassline_url: null, notes: '', lyrics_url: null, youtube_url: null, created_by: user.id };
   if (libFor === bandId) { lib.push(song); lib.sort((m, n) => m.title.localeCompare(n.title)); }
+  openId = song.id; // show the new song's details so its chords and notes can be filled in at once
   const entry = addToSetlist(song, false, false);
   enqueue(
     { t: 'songNew', label: title, row: { id: song.id, band_id: bandId, title, artist: song.artist, bpm: song.bpm, musical_key: song.musical_key, created_by: user.id } },
     { t: 'slAdd', row: entry, label: title }
   );
   ['nTitle', 'nArtist', 'nBpm', 'nKey'].forEach((k) => ($(k).value = ''));
+  say(`“${title}” added to this setlist. Fill in its details below.`);
+  document.querySelector('#list article.open')?.scrollIntoView({ block: 'nearest' });
 };
 
 // ---- gig mode
