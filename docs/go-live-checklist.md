@@ -164,7 +164,7 @@ checks below focus on those and then repeat a quick sanity pass.
 - [ ] The very bottom of the Menu says "Setlist app version: Stage 3, chunk 2". After the next upload, check this line before testing so you know the phone has the new copy.
 
 ### 17. Gig Mode: pinned buttons and the next-song cue (needs real phones and a tablet; the automated check cannot show iOS Safari)
-Start by opening the Menu: the last line should read "Setlist app version: Stage 3, chunk 3". Use a song with a long chart (a dozen or more lines of chords) and one with a short chart.
+Start by opening the Menu: the last line should read "Setlist app version: Stage 3, chunk 3b". Use a song with a long chart (a dozen or more lines of chords) and one with a short chart.
 - [ ] **iPhone, Safari, upright:** open Gig Mode on the long chart and scroll the chart up and down with your thumb. The next-song line and **Previous / Click / Next** stay pinned just above the metronome bar and never jump or flicker while you scroll. Watch for the strip drifting up when Safari's address bar slides away or comes back.
 - [ ] **iPhone, Safari, upright, short chart:** the buttons are in the same place as on the long chart (at the bottom, just above the metronome bar), not floating in the middle of the screen.
 - [ ] **iPhone, installed app (from the Home Screen):** the same two checks.
@@ -174,6 +174,7 @@ Start by opening the Menu: the last line should read "Setlist app version: Stage
 - [ ] **The cue:** with two songs in a setlist that differ in tempo and key, the line above the buttons names what will change, for example "Next: Long Chart · 105 bpm (5 faster) · C (key change)", with the changes in bold colour. Two songs with the same tempo, key and time signature show no change words. A different time signature shows "(time change)". On the last song it says "Last song in the setlist".
 - [ ] **Start the metronome with Click and tap Next:** the click keeps going at the next song's tempo, and the counter and title change.
 - [ ] **Rotate the phone while in Gig Mode:** the strip changes between the whole version and the buttons-only version without losing your place in the setlist.
+- [ ] **Laptop or desktop, with a window short enough that the chart needs scrolling:** only one scroll bar shows while Gig Mode is open (the chart's own), and the page behind it does not scroll. Close Gig Mode: the page scroll bar comes back if the setlist is long. On a phone or tablet, scroll a chart to its end and keep dragging: the page behind does not move.
 - [ ] **Leave Gig Mode open for a minute or two** (screen wake lock) and then lock and unlock the phone: it comes back to the same song with the strip in place.
 
 ## C. Before you invite anyone
