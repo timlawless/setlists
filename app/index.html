@@ -80,6 +80,8 @@ li select{width:auto}
 .next{margin:12px 0;font-size:18px;color:var(--mute)}.next b{color:var(--ink)}
 .gnav{display:flex;gap:8px;margin-top:12px}.gnav button{flex:1;padding:16px;font-size:18px}
 /* Pinned strip (next-song cue and Previous / Click / Next): stays just above the metronome bar while the chart scrolls. */
+html.gigopen,html.gigopen body{overflow:hidden} /* the page behind Gig Mode must not scroll, or its scroll bar shows beside the chart's own */
+#gig{overscroll-behavior:contain}
 #gig>*{flex:none}
 #gig .gstrip{position:sticky;bottom:0;z-index:2;margin:auto calc(var(--gp) * -1) 0;padding:8px var(--gp);background:var(--bg);border-top:1px solid var(--line)}
 #gig .gstrip .next{margin:0 0 8px;font-size:15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -401,7 +403,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 const norm = (u) => { u = (u || '').trim(); return !u ? null : /^https?:\/\//i.test(u) ? u : 'https://' + u; };
 // A modal dialog is drawn above everything outside it, so while one is open the message is placed inside it; when it closes the message goes back to the page.
-const APP_VERSION = 'Stage 3, chunk 3'; // change this with every upload, so a stale copy on a phone is easy to spot
+const APP_VERSION = 'Stage 3, chunk 3b'; // change this with every upload, so a stale copy on a phone is easy to spot
 const say = (m) => { const t = $('toast'), host = document.querySelector('dialog[open]') || document.body; if (t.parentNode !== host) host.appendChild(t); t.textContent = m; t.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('on'), 3500); };
 $('appVer').textContent = 'Setlist app version: ' + APP_VERSION;
 document.addEventListener('close', (e) => { const g = $('toast'); if (e.target.tagName === 'DIALOG' && e.target.contains(g)) document.body.appendChild(g); }, true);
@@ -2037,9 +2039,9 @@ async function gigWake() { try { if ('wakeLock' in navigator && !$('gig').hidden
 function openGig() {
   if (!items.length) return say('Add a song to this setlist first');
   const k = items.findIndex((x) => x.songs.id === openId); gigIdx = k >= 0 ? k : 0;
-  $('gig').hidden = false; gigWake(); renderGig(); loadSong(items[gigIdx].songs);
+  $('gig').hidden = false; document.documentElement.classList.add('gigopen'); gigWake(); renderGig(); loadSong(items[gigIdx].songs);
 }
-function closeGig() { $('gig').hidden = true; gigLock?.release?.(); gigLock = null; }
+function closeGig() { $('gig').hidden = true; document.documentElement.classList.remove('gigopen'); gigLock?.release?.(); gigLock = null; }
 function gigGo(d) { const n = gigIdx + d; if (n < 0 || n >= items.length) return; gigIdx = n; loadSong(items[n].songs); renderGig(); $('gig').scrollTop = 0; }
 // Gig mode: each role puts its own fields first, in this order. Several roles are merged (in the order of the roles list, each field
 // once), and Backing singer adds the lyrics after the other fields. Everything else with something in it sits under "More fields".
