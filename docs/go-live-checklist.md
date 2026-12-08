@@ -163,6 +163,19 @@ checks below focus on those and then repeat a quick sanity pass.
 - [ ] **+ Add song**, type something that matches nothing in the search box: "No song matching “…”. You can create it above." In a band with no songs at all: "This band has no songs yet. Create the first one above."
 - [ ] The very bottom of the Menu says "Setlist app version: Stage 3, chunk 2". After the next upload, check this line before testing so you know the phone has the new copy.
 
+### 17. Gig Mode: pinned buttons and the next-song cue (needs real phones and a tablet; the automated check cannot show iOS Safari)
+Start by opening the Menu: the last line should read "Setlist app version: Stage 3, chunk 3". Use a song with a long chart (a dozen or more lines of chords) and one with a short chart.
+- [ ] **iPhone, Safari, upright:** open Gig Mode on the long chart and scroll the chart up and down with your thumb. The next-song line and **Previous / Click / Next** stay pinned just above the metronome bar and never jump or flicker while you scroll. Watch for the strip drifting up when Safari's address bar slides away or comes back.
+- [ ] **iPhone, Safari, upright, short chart:** the buttons are in the same place as on the long chart (at the bottom, just above the metronome bar), not floating in the middle of the screen.
+- [ ] **iPhone, installed app (from the Home Screen):** the same two checks.
+- [ ] **iPhone, sideways:** only the three buttons are pinned (no next-song line), the next-song line scrolls with the chart just above them, and you can still see the chart. Tap **Click** so the metronome bar is taller and look again: how much chart is left? Write the screen model down. Note whether the buttons feel too tall or too close to the bottom edge.
+- [ ] **Android phone upright and sideways:** the same checks.
+- [ ] **Tablet upright and sideways, and a laptop:** the whole strip (cue and buttons) is pinned and the chart has plenty of room.
+- [ ] **The cue:** with two songs in a setlist that differ in tempo and key, the line above the buttons names what will change, for example "Next: Long Chart · 105 bpm (5 faster) · C (key change)", with the changes in bold colour. Two songs with the same tempo, key and time signature show no change words. A different time signature shows "(time change)". On the last song it says "Last song in the setlist".
+- [ ] **Start the metronome with Click and tap Next:** the click keeps going at the next song's tempo, and the counter and title change.
+- [ ] **Rotate the phone while in Gig Mode:** the strip changes between the whole version and the buttons-only version without losing your place in the setlist.
+- [ ] **Leave Gig Mode open for a minute or two** (screen wake lock) and then lock and unlock the phone: it comes back to the same song with the strip in place.
+
 ## C. Before you invite anyone
 - [ ] Keep the previous `index.html` so you can roll back (GitHub keeps every version).
 - [ ] Create the band with your account. Choose its link ending. Add a few songs and a setlist.

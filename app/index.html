@@ -61,7 +61,7 @@ dialog::backdrop{background:#0008}
 input:disabled,textarea:disabled,select:disabled{opacity:1;color:var(--ink)}
 li select{width:auto}
 .rl{margin-top:6px;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#gig{position:fixed;inset:0;z-index:15;background:var(--bg);overflow:auto;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 150px}
+#gig{--gp:14px;display:flex;flex-direction:column;position:fixed;inset:0 0 var(--barH,96px);z-index:15;background:var(--bg);overflow:auto;padding:calc(10px + env(safe-area-inset-top,0px)) var(--gp) 0}
 #gig h1{font-size:clamp(28px,7vw,52px);line-height:1.1;margin:10px 0 2px}
 .gtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .tiles{display:flex;gap:10px;margin:14px 0;flex-wrap:wrap}
@@ -79,6 +79,12 @@ li select{width:auto}
 .btnlink{display:inline-block;padding:14px 22px;border-radius:10px;background:var(--accent);color:var(--on);font-weight:700;text-decoration:none;font-size:20px}
 .next{margin:12px 0;font-size:18px;color:var(--mute)}.next b{color:var(--ink)}
 .gnav{display:flex;gap:8px;margin-top:12px}.gnav button{flex:1;padding:16px;font-size:18px}
+/* Pinned strip (next-song cue and Previous / Click / Next): stays just above the metronome bar while the chart scrolls. */
+#gig>*{flex:none}
+#gig .gstrip{position:sticky;bottom:0;z-index:2;margin:auto calc(var(--gp) * -1) 0;padding:8px var(--gp);background:var(--bg);border-top:1px solid var(--line)}
+#gig .gstrip .next{margin:0 0 8px;font-size:15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#gig .gstrip .gnav{margin-top:0}
+.chg{color:var(--accent);font-weight:700;white-space:nowrap}
 #bandTitle{flex:0 1 auto;max-width:40%;min-width:0;align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #list article{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:0 10px;align-items:center;padding:6px 10px;margin-bottom:8px}
 button.rowmain{display:block;width:100%;min-width:0;text-align:left;background:none;border:0;padding:6px 0;border-radius:6px}
@@ -94,7 +100,7 @@ button.playbtn{min-width:74px;min-height:44px}
 .dots i{flex:0 1 var(--d);aspect-ratio:1/1;border-radius:50%;background:var(--line);transition:background .05s,transform .05s}
 .dots i.on{background:var(--flash);transform:scale(1.08)}.dots i.on.one{background:var(--accent)}
 #aMsg{margin:0 0 6px;padding:6px 8px;font-size:13px;border:1px solid var(--flash);border-radius:8px}
-body.run main{padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}body.run #gig{padding-bottom:210px}
+body.run main{padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}body.run #gig{padding-bottom:0}
 @media (max-width:699px){
 #bar .bc{flex-wrap:wrap;gap:5px}
 #bar #dots{order:-1;flex:1 0 100%;margin-bottom:4px}
@@ -109,7 +115,7 @@ body.run main{padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}body.
 #list article{padding:5px 8px;margin-bottom:7px;gap:0 8px}
 #list article.open{padding:8px}
 
-#gig{padding-left:12px;padding-right:12px;padding-bottom:calc(230px + env(safe-area-inset-bottom,0px))}
+#gig{--gp:12px;padding-bottom:0}
 #gig h1{font-size:clamp(26px,7vw,36px);margin:7px 0 1px}
 #gig .tiles{gap:8px;margin:8px 0}
 #gig .tile{min-width:0;padding:8px 10px}
@@ -190,7 +196,7 @@ html.booting #auth{display:none}#boot{display:none;text-align:center;padding:28p
 header{padding:3px 12px}
 .actbar{padding:2px 0}
 body.dual #pane{top:calc(var(--hdrH,58px) + 8px);height:calc(100vh - var(--hdrH,58px) - 8px - var(--barH,96px) - 12px)}
-#gig,body.run #gig{padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:calc(var(--barH,96px) + 16px + env(safe-area-inset-bottom,0px))}
+#gig,body.run #gig{padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:0}
 #gig h1{font-size:clamp(20px,9vh,32px);margin:2px 0 0}
 #gig .tiles{gap:8px;margin:6px 0}
 #gig .tile{padding:4px 10px}
@@ -206,6 +212,13 @@ body.dual #pane{top:calc(var(--hdrH,58px) + 8px);height:calc(100vh - var(--hdrH,
 #gig .gnav button{padding:8px 7px;font-size:15px}
 }
 @media (max-height:500px) and (max-width:699px){#gig .tile.xl b{font-size:clamp(40px,15vh,58px)}}
+/* Up to 600px tall the whole strip would take too much of the screen: the cue scrolls with the page and only the three buttons stay pinned. */
+@media (max-height:600px){
+#gig .gstrip{display:contents} /* the wrapper steps aside so the buttons can pin against the whole screen, not just the wrapper */
+#gig .gstrip .next{display:block;overflow:visible;margin:auto 0 6px;flex:none} /* it scrolls with the page here, so it is never cut off */
+#gig .gstrip .gnav{position:sticky;bottom:0;z-index:2;flex:none;margin:0 calc(var(--gp) * -1);padding:6px var(--gp);background:var(--bg);border-top:1px solid var(--line)}
+#gig .gstrip .gnav button{padding:8px 4px;font-size:15px} /* the same small buttons on every short screen (touch screens keep their 44px minimum) */
+}
 </style>
 </head>
 <body class="out">
@@ -388,7 +401,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 const norm = (u) => { u = (u || '').trim(); return !u ? null : /^https?:\/\//i.test(u) ? u : 'https://' + u; };
 // A modal dialog is drawn above everything outside it, so while one is open the message is placed inside it; when it closes the message goes back to the page.
-const APP_VERSION = 'Stage 3, chunk 2'; // change this with every upload, so a stale copy on a phone is easy to spot
+const APP_VERSION = 'Stage 3, chunk 3'; // change this with every upload, so a stale copy on a phone is easy to spot
 const say = (m) => { const t = $('toast'), host = document.querySelector('dialog[open]') || document.body; if (t.parentNode !== host) host.appendChild(t); t.textContent = m; t.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('on'), 3500); };
 $('appVer').textContent = 'Setlist app version: ' + APP_VERSION;
 document.addEventListener('close', (e) => { const g = $('toast'); if (e.target.tagName === 'DIALOG' && e.target.contains(g)) document.body.appendChild(g); }, true);
@@ -2036,6 +2049,16 @@ const gigOrder = (roles) => { const out = []; ROLES.forEach(([r]) => { if (roles
 // The fields the Details view puts first for a role: the gig mode order, without Key, BPM and Time (they sit in the grid). Kept apart so it can change later.
 const detailOrder = (roles) => gigOrder(roles).filter((f) => ['lyrics', 'chords', 'structure', 'notes'].includes(f));
 let gigMoreOpen = false;
+// The line above the buttons: the next song, with what will change when it starts (tempo, key, time signature). A change is only named when both songs have a value.
+function nextCue(cur, nx) {
+  const same = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase(), has = (v) => String(v ?? '').trim() !== '';
+  const a = Number(cur.bpm), b = Number(nx.bpm), dBpm = a > 0 && b > 0 ? b - a : 0;
+  const chg = (txt) => ` <span class="chg">(${txt})</span>`;
+  const bpm = `${nx.bpm || '–'} bpm${dBpm ? chg(`${Math.abs(dBpm)} ${dBpm > 0 ? 'faster' : 'slower'}`) : ''}`;
+  const key = `${esc(nx.musical_key || '–')}${has(cur.musical_key) && has(nx.musical_key) && !same(cur.musical_key, nx.musical_key) ? chg('key change') : ''}`;
+  const time = has(cur.time_signature) && has(nx.time_signature) && !same(cur.time_signature, nx.time_signature) ? ` · ${esc(nx.time_signature)}${chg('time change')}` : '';
+  return `Next: <b>${esc(nx.title)}</b> · ${bpm} · ${key}${time}`;
+}
 function renderGig() {
   if (!items.length) { closeGig(); return; }
   gigIdx = Math.max(0, Math.min(items.length - 1, gigIdx));
@@ -2069,8 +2092,8 @@ function renderGig() {
   $('gig').innerHTML = `<div class="gtop"><span style="display:flex;align-items:center;gap:8px">${bandLogo() ? `<img src="${bandLogo()}" alt="" style="height:30px;width:30px;object-fit:contain">` : ''}<small>${gigIdx + 1} of ${items.length} · ${esc($('setlist').selectedOptions[0]?.text || '')}</small></span><button id="gigClose">✕ Close</button></div>
   <h1>${esc(s.title)}</h1><small>${esc([s.artist, s.version_label].filter(Boolean).join(' · '))}</small>
   ${hint}${draw(order)}${listenHtml}${more}
-  <div class="next">${nx ? `Next: <b>${esc(nx.title)}</b> · ${nx.bpm || '–'} bpm · ${esc(nx.musical_key || '–')}` : 'Last song in the setlist'}</div>
-  <div class="gnav"><button id="gPrev" ${gigIdx ? '' : 'disabled'}>◀ Previous</button><button id="gPlay" class="primary">${running && clickSong === s.id ? '■ Stop' : '▶ Click'}</button><button id="gNext" ${gigIdx < items.length - 1 ? '' : 'disabled'}>Next ▶</button></div>`;
+  <div class="gstrip"><div class="next">${nx ? nextCue(s, nx) : 'Last song in the setlist'}</div>
+  <div class="gnav"><button id="gPrev" ${gigIdx ? '' : 'disabled'}>◀ Previous</button><button id="gPlay" class="primary">${running && clickSong === s.id ? '■ Stop' : '▶ Click'}</button><button id="gNext" ${gigIdx < items.length - 1 ? '' : 'disabled'}>Next ▶</button></div></div>`;
   $('gigClose').onclick = closeGig; $('gPrev').onclick = () => gigGo(-1); $('gNext').onclick = () => gigGo(1);
   $('gPlay').onclick = () => toggleClick(items[gigIdx].songs);
   if ($('gvG')) { $('gvG').onclick = () => { setView(s.id, 'guitar'); renderGig(); }; $('gvB').onclick = () => { setView(s.id, 'bass'); renderGig(); }; }
