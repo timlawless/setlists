@@ -324,6 +324,14 @@ body.dual #pane{top:calc(var(--hdrH,58px) + 8px);height:calc(100vh - var(--hdrH,
   <p><small id="appVer"></small></p>
 </dialog>
 
+<dialog id="moveDlg">
+  <div class="row"><b>Move to another setlist</b><button id="moveClose">Close</button></div>
+  <p id="moveText"></p>
+  <label>Move to<select id="moveTo"></select></label>
+  <p><small>The song leaves this setlist and is added to the end of the one you choose. Other setlists that contain it are not changed.</small></p>
+  <div class="row"><button id="moveGo" class="primary" disabled>Move song</button><button id="moveCancel">Cancel</button></div>
+</dialog>
+
 <dialog id="syncDlg">
   <div class="row"><b>Sync</b><button id="syncClose">Close</button></div>
   <p id="queueWarning" class="warning" role="status" hidden></p>
@@ -406,7 +414,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 const norm = (u) => { u = (u || '').trim(); return !u ? null : /^https?:\/\//i.test(u) ? u : 'https://' + u; };
 // A modal dialog is drawn above everything outside it, so while one is open the message is placed inside it; when it closes the message goes back to the page.
-const APP_VERSION = 'Stage 3, chunk 4b'; // change this with every upload, so a stale copy on a phone is easy to spot
+const APP_VERSION = 'Stage 3, chunk 5a'; // change this with every upload, so a stale copy on a phone is easy to spot
 const say = (m) => { const t = $('toast'), host = document.querySelector('dialog[open]') || document.body; if (t.parentNode !== host) host.appendChild(t); t.textContent = m; t.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('on'), 3500); };
 $('appVer').textContent = 'Setlist app version: ' + APP_VERSION;
 document.addEventListener('close', (e) => { const g = $('toast'); if (e.target.tagName === 'DIALOG' && e.target.contains(g)) document.body.appendChild(g); }, true);
@@ -1616,7 +1624,7 @@ function detail(s, compact) { // compact is the wide-screen right-hand panel: sh
   const reason = ro ? '' : `<label>Reason for this change (optional, shown in History)<input data-r="reason" placeholder="e.g. Band plays it faster live"></label>`;
   const lyricsBlk = `${lk('lyrics_url', 'Lyrics link (for example Ultimate Guitar)', true)}${ro ? '' : `<div class="btns"><button data-a="lyrfind">Find lyrics link</button></div><ul data-lyr></ul>`}`;
   const listenBlk = `${lk('youtube_url', 'Listen', true)}<small>Paste a YouTube, Spotify or Moises link here.</small>${ro ? '' : '<div class="btns"><button type="button" data-a="listenfind" data-provider="youtube">YouTube lookup</button></div><ul data-listen></ul>'}`;
-  const buttons = `<div class="btns songtools"><button type="button" data-a="hist">History</button>${ro ? '' : `<button type="button" data-a="remove">Remove from setlist</button><button type="button" data-a="delsong">Delete song</button>`}</div>`;
+  const buttons = `<div class="btns songtools"><button type="button" data-a="hist">History</button>${ro ? '' : `<button type="button" data-a="move">Move to another setlist</button><button type="button" data-a="remove">Remove from setlist</button><button type="button" data-a="delsong">Delete song</button>`}</div>`;
 
   const note = ro ? '<small>You have view-only access in this band.</small>' : '<small>Changes apply to this song in every setlist.</small>';
   const sheet = `<h3>Sheet music, tabs and other links</h3><ul data-links><li><small>Loading…</small></li></ul>${ro ? '' : `<div class="grid"><label>Type<select data-l="kind"><option value="sheet_music">Sheet music</option><option value="tab">Tab</option><option value="lyrics">Lyrics</option><option value="video">Video</option><option value="other">Other</option></select></label><label>Label<input data-l="label"></label><label>Link<input data-l="url" placeholder="https://"></label></div>
@@ -1843,7 +1851,7 @@ const autosavedLinkNotices = Object.create(null);
 $('split').onclick = async (e) => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
   const art = b.closest('article'), id = art.dataset.id, sid = art.dataset.sid, i = items.findIndex((x) => x.id === id), a = b.dataset.a;
-  if (['up', 'down', 'save', 'remove', 'delsong', 'lookup', 'sfget', 'usematch', 'addlink', 'dellink', 'lyrfind', 'lyruse', 'lyrclear', 'proguse', 'progremove', 'listenmenu', 'listenfind', 'listenuse'].includes(a) && !canEdit()) return say('You have view-only access in this band');
+  if (['up', 'down', 'save', 'remove', 'move', 'delsong', 'lookup', 'sfget', 'usematch', 'addlink', 'dellink', 'lyrfind', 'lyruse', 'lyrclear', 'proguse', 'progremove', 'listenmenu', 'listenfind', 'listenuse'].includes(a) && !canEdit()) return say('You have view-only access in this band');
   try {
     if (a === 'toggle') {
       paneClosed = false;
@@ -1929,6 +1937,7 @@ $('split').onclick = async (e) => {
       if (saved && autoNotice) { delete autosavedLinkNotices[sid]; say('Link saved automatically'); }
       render();
     }
+    else if (a === 'move') openMove(items[i]);
     else if (a === 'remove') { if (confirm('Remove this song from the setlist?')) { const x = items[i]; items.splice(i, 1); openId = null; enqueue({ t: 'slRemove', id: x.id, label: x.songs.title }); render(); say(`Removed “${x.songs.title}” from this setlist`); } }
     else if (a === 'delsong') {
       const t = items[i].songs.title;
@@ -1990,6 +1999,46 @@ $('split').onclick = async (e) => {
       await enqueue({ t: 'linkDel', id: b.dataset.lid, label: items[i].songs.title }); loadLinks(sid);
     }
   } catch { /* the error toast has already been shown */ }
+};
+
+// ---- move a song to another setlist: add it to the end of the chosen setlist, then remove it from this one (other setlists are not touched)
+let moveEntry = null;
+function openMove(x) {
+  if (!x) return;
+  const others = [...$('setlist').options].filter((o) => o.value && o.value !== setlistId);
+  if (!others.length) return say('This band has no other setlist yet. Create one in the menu (☰) first.');
+  moveEntry = { id: x.id, sid: x.songs.id, title: x.songs.title, from: setlistId, fromName: $('setlist').selectedOptions[0]?.text || 'this setlist' };
+  $('moveText').textContent = `Move “${moveEntry.title}” out of “${moveEntry.fromName}” and into:`;
+  $('moveTo').replaceChildren(new Option('Choose a setlist…', ''), ...others.map((o) => new Option(o.text, o.value)));
+  $('moveTo').value = ''; $('moveGo').disabled = true; $('moveDlg').showModal();
+}
+$('moveTo').onchange = () => { $('moveGo').disabled = !$('moveTo').value; };
+$('moveClose').onclick = $('moveCancel').onclick = () => { moveEntry = null; $('moveDlg').close(); };
+$('moveGo').onclick = async () => {
+  const m = moveEntry, dest = $('moveTo').value; if (!m || !dest) return;
+  if (!canEdit()) return say('You have view-only access in this band');
+  const destName = $('moveTo').selectedOptions[0]?.text || 'that setlist';
+  $('moveGo').disabled = true;
+  try {
+    // the songs already in the destination, from the saved copy or the server: needed to place the song at the end and to avoid a duplicate
+    const rows = await cached(ck('items:' + dest), () => must(sb.from('setlist_songs').select('id,position,songs(*)').eq('setlist_id', dest).is('deleted_at', null).order('position')));
+    const live = rows.filter((r) => r.songs && !r.songs.deleted_at);
+    if (live.some((r) => r.songs.id === m.sid)) return say(`“${m.title}” is already in “${destName}”, so nothing was moved. Use Remove from setlist if you only want it out of “${m.fromName}”.`);
+    const x = items.find((y) => y.id === m.id);
+    if (!x || setlistId !== m.from) return say('The setlist changed while this window was open, so nothing was moved.');
+    const position = (live.length ? Math.max(...live.map((r) => r.position)) : 0) + 1;
+    const row = { id: uuid(), band_id: bandId, setlist_id: dest, song_id: m.sid, position };
+    // one saved step, add first: if the add cannot be sent, the remove stays queued behind it and the song is never lost
+    const saved = await enqueue({ t: 'slAdd', row, label: m.title }, { t: 'slRemove', id: m.id, label: m.title });
+    if (!saved) return say('The move could not be saved on this device, so nothing was changed.');
+    // keep the destination's saved copy complete: the song's details are only in this setlist's copy, so without this an offline visit to the destination would not show it
+    persist('items:' + dest, [...rows.filter((r) => r.id !== row.id), { id: row.id, position, songs: x.songs }].sort((a, b) => a.position - b.position));
+    items = items.filter((y) => y.id !== m.id); if (openId === m.sid) openId = null;
+    moveEntry = null; $('moveDlg').close(); render();
+    say(`Moved “${m.title}” to “${destName}”` + (offlineState.browserOnline ? '' : ' on this device. It will sync when you are back online.'));
+  } catch (e) {
+    say(`Could not move “${m.title}”: ${e?.message || 'unknown problem'} Nothing was changed.`);
+  } finally { $('moveGo').disabled = !$('moveTo').value; }
 };
 
 // ---- song library: search, add to the setlist, delete
