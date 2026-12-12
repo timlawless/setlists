@@ -371,8 +371,8 @@ body.dual #pane{top:calc(var(--hdrH,58px) + 8px);height:calc(100vh - var(--hdrH,
   <h3>Create a new song</h3>
   <div class="grid"><label>Title<input id="nTitle"></label><label>Artist<input id="nArtist"></label></div>
   <div class="keyrow"><label>BPM<input id="nBpm" type="number" inputmode="numeric"></label><label>Key<input id="nKey"></label><button id="nFind" type="button">Find key and BPM</button></div>
-  <ul id="nLookup"></ul>
   <div class="row"><button id="addNew" class="primary">Create and add</button></div>
+  <ul id="nLookup"></ul>
   <input id="songSearch" placeholder="Search songs" style="margin-top:10px">
   <ul id="libList"></ul>
 </dialog>
@@ -406,7 +406,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 const norm = (u) => { u = (u || '').trim(); return !u ? null : /^https?:\/\//i.test(u) ? u : 'https://' + u; };
 // A modal dialog is drawn above everything outside it, so while one is open the message is placed inside it; when it closes the message goes back to the page.
-const APP_VERSION = 'Stage 3, chunk 4'; // change this with every upload, so a stale copy on a phone is easy to spot
+const APP_VERSION = 'Stage 3, chunk 4b'; // change this with every upload, so a stale copy on a phone is easy to spot
 const say = (m) => { const t = $('toast'), host = document.querySelector('dialog[open]') || document.body; if (t.parentNode !== host) host.appendChild(t); t.textContent = m; t.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('on'), 3500); };
 $('appVer').textContent = 'Setlist app version: ' + APP_VERSION;
 document.addEventListener('close', (e) => { const g = $('toast'); if (e.target.tagName === 'DIALOG' && e.target.contains(g)) document.body.appendChild(g); }, true);
