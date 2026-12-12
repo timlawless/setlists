@@ -65,7 +65,7 @@ The first time you join a band, a **Welcome** card appears at the top. It says w
 - Optional: switch your phone to airplane mode, change a song, then switch it back on. The change should sync by itself.
 
 ### The metronome
-Tap **▶ Click** on a song (or **Start** at the bottom). The big dots show the beat: one dot per beat in the bar, and the dot for beat 1 is green.
+Tap **▶ Click** on a song (or **▶ Click** in the bar at the bottom; it changes to **■ Stop** while the click runs). The big dots show the beat: one dot per beat in the bar, and the dot for beat 1 is green.
 If you hear nothing, check that the side **silent switch** is off, turn the **volume** up, and open the app in **Safari** (iPhone) or **Chrome** (Android),
 not inside WhatsApp or another app. If the sound is still blocked a note appears above the dots, and the dots keep time without sound. Open the ☰ menu and
 tap **Test tone** at the bottom, then tell me what the lines under it say.
@@ -74,7 +74,7 @@ tap **Test tone** at the bottom, then tell me what the lines under it say.
 - **"Forgot password?" and "Email me a sign-in code"** are still in development. Please remember your password. If you forget it, message me.
 - There is **no undo** for deleting. Ask me if you delete something by mistake.
 - On a **tablet or laptop** (a screen about 900 pixels wide or more) the setlist is on the left and the open song's details are on the right. Tap a song to see it. Gig mode still uses the single-column view.
-- The **key and BPM lookup** can take several seconds and may not find every song. Check its values against the recording.
+- The **Find key and BPM** lookup (the button beside the Key box, in a song's details and in **+ Add song**) can take several seconds and may not find every song. Check its values against the recording.
 
 ## 6. If something goes wrong
 WhatsApp me with: what you tapped, what you expected, what happened, your phone model, and a screenshot if you can.

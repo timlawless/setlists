@@ -38,7 +38,7 @@ checks below focus on those and then repeat a quick sanity pass.
 - [ ] Try an ending that is taken by another band, one with capital letters or spaces, and a reserved one such as `admin`: each is refused with a clear message.
 
 ### 3. Song lookup
-- [ ] On a song's Details, type **I Gotta Feeling** and the artist **Black Eyed Peas**, tap **Look up key and BPM**. The Black Eyed Peas recording is first in the list.
+- [ ] On a song's Details, type **I Gotta Feeling** and the artist **Black Eyed Peas**, tap **Find key and BPM** (beside the Key box). The Black Eyed Peas recording is first in the list.
 - [ ] Tap **Get tempo and key** on it. The tempo and key appear with a confidence level. Tap **Use**, then Save changes.
 - [ ] Try the same title without an artist: you pick the right recording from the list yourself.
 - [ ] If a message says Song Finder is busy, wait a few seconds and try again.
@@ -161,10 +161,10 @@ checks below focus on those and then repeat a quick sanity pass.
 - [ ] Open a song's details, tap **Remove from setlist** and confirm: "Removed “title” from this setlist" shows.
 - [ ] **+ Add song**, type a title in **Create a new song**, tap **Create and add**: the dialog closes, the new song is at the end of the setlist with its details open (Chords, Notes and the rest), the screen has scrolled to it, and a message says it was added.
 - [ ] **+ Add song**, type something that matches nothing in the search box: "No song matching “…”. You can create it above." In a band with no songs at all: "This band has no songs yet. Create the first one above."
-- [ ] The very bottom of the Menu says "Setlist app version: Stage 3, chunk 2". After the next upload, check this line before testing so you know the phone has the new copy.
+- [ ] The very bottom of the Menu says "Setlist app version: Stage 3, chunk 4" (or a later chunk). After the next upload, check this line before testing so you know the phone has the new copy.
 
 ### 17. Gig Mode: pinned buttons and the next-song cue (needs real phones and a tablet; the automated check cannot show iOS Safari)
-Start by opening the Menu: the last line should read "Setlist app version: Stage 3, chunk 3b". Use a song with a long chart (a dozen or more lines of chords) and one with a short chart.
+Start by opening the Menu: the last line should read "Setlist app version: Stage 3, chunk 4" (or a later chunk). Use a song with a long chart (a dozen or more lines of chords) and one with a short chart.
 - [ ] **iPhone, Safari, upright:** open Gig Mode on the long chart and scroll the chart up and down with your thumb. The next-song line and **Previous / Click / Next** stay pinned just above the metronome bar and never jump or flicker while you scroll. Watch for the strip drifting up when Safari's address bar slides away or comes back.
 - [ ] **iPhone, Safari, upright, short chart:** the buttons are in the same place as on the long chart (at the bottom, just above the metronome bar), not floating in the middle of the screen.
 - [ ] **iPhone, installed app (from the Home Screen):** the same two checks.
@@ -176,6 +176,16 @@ Start by opening the Menu: the last line should read "Setlist app version: Stage
 - [ ] **Rotate the phone while in Gig Mode:** the strip changes between the whole version and the buttons-only version without losing your place in the setlist.
 - [ ] **Laptop or desktop, with a window short enough that the chart needs scrolling:** only one scroll bar shows while Gig Mode is open (the chart's own), and the page behind it does not scroll. Close Gig Mode: the page scroll bar comes back if the setlist is long. On a phone or tablet, scroll a chart to its end and keep dragging: the page behind does not move.
 - [ ] **Leave Gig Mode open for a minute or two** (screen wake lock) and then lock and unlock the phone: it comes back to the same song with the strip in place.
+
+### 18. Dialogs, Find key and BPM and the Click button (needs real phones; the automated check cannot show iOS Safari)
+Start by opening the Menu: the last line should read "Setlist app version: Stage 3, chunk 4".
+- [ ] **iPhone, Safari and the installed app:** open the Menu (☰) and scroll to the bottom with your thumb. The title row with **Close** stays at the top the whole time and nothing shows above it, not even in the strip under the status bar. Tap **Close**. Repeat for **Band members and access**, **Band settings** and **+ Add song**. Turn the phone sideways and repeat with the Menu.
+- [ ] **Android phone:** the same, and check that the title never wraps to two lines and Close does not shrink.
+- [ ] **Laptop or tablet:** open the Menu in a short browser window so it has to scroll: **Close** stays in view at the top of the panel, and the panel's rounded top corners still look right.
+- [ ] **A song's details:** **Time signature, BPM, Key and Find key and BPM** are on one row. On a small phone the button text is on two lines and still easy to tap (44px). Tap it: the matches appear under the row. Tap **Use** on one: BPM and Key fill in; Save changes keeps them.
+- [ ] **A Viewer account:** the same row without the button.
+- [ ] **+ Add song:** type a title (and artist), tap **Find key and BPM** beside Key: matches appear under the row; **Use** fills BPM and Key but leaves a typed Artist alone; **Create and add** saves them. Close and reopen **+ Add song**: the list and boxes are empty.
+- [ ] **The metronome bar:** the button says **▶ Click**, changes to **■ Stop** while the click runs, and goes back to **▶ Click**. The song's own button and the Gig Mode button use the same words.
 
 ## C. Before you invite anyone
 - [ ] Keep the previous `index.html` so you can roll back (GitHub keeps every version).
