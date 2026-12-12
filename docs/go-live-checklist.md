@@ -178,7 +178,7 @@ Start by opening the Menu: the last line should read "Setlist app version: Stage
 - [ ] **Leave Gig Mode open for a minute or two** (screen wake lock) and then lock and unlock the phone: it comes back to the same song with the strip in place.
 
 ### 18. Dialogs, Find key and BPM and the Click button (needs real phones; the automated check cannot show iOS Safari)
-Start by opening the Menu: the last line should read "Setlist app version: Stage 3, chunk 4b".
+Start by opening the Menu: the last line should read "Setlist app version: Stage 3, chunk 4b" (or a later chunk).
 - [ ] **iPhone, Safari and the installed app:** open the Menu (☰) and scroll to the bottom with your thumb. The title row with **Close** stays at the top the whole time and nothing shows above it, not even in the strip under the status bar. Tap **Close**. Repeat for **Band members and access**, **Band settings** and **+ Add song**. Turn the phone sideways and repeat with the Menu.
 - [ ] **Android phone:** the same, and check that the title never wraps to two lines and Close does not shrink.
 - [ ] **Laptop or tablet:** open the Menu in a short browser window so it has to scroll: **Close** stays in view at the top of the panel, and the panel's rounded top corners still look right.
@@ -186,6 +186,17 @@ Start by opening the Menu: the last line should read "Setlist app version: Stage
 - [ ] **A Viewer account:** the same row without the button.
 - [ ] **+ Add song:** type a title (and artist), tap **Find key and BPM** beside Key: matches appear **below the Create and add button**, and the button stays where it was (it must never be pushed down or off the screen, even with a long list); **Use** fills BPM and Key but leaves a typed Artist alone; **Create and add** saves them. Close and reopen **+ Add song**: the list and boxes are empty.
 - [ ] **The metronome bar:** the button says **▶ Click**, changes to **■ Stop** while the click runs, and goes back to **▶ Click**. The song's own button and the Gig Mode button use the same words.
+
+### 19. Move to another setlist (needs real phones and a band with two setlists)
+Start by opening the Menu: the last line should read "Setlist app version: Stage 3, chunk 5a" (or a later chunk).
+- [ ] Open a song's details: **Move to another setlist** sits with History, Remove from setlist and Delete song, and is easy to tap (44px).
+- [ ] Tap it: a small panel names the song and its setlist and lists only the **other** setlists, starting with "Choose a setlist…". **Move song** is greyed out until you choose one. **Cancel** and **Close** change nothing.
+- [ ] Choose a setlist and tap **Move song**: the toast says "Moved “…” to “…”", the song leaves this setlist, and the rest of this setlist is unchanged. Open the other setlist: the song is at the **end**.
+- [ ] A song that is also in a third setlist: it is still in the third setlist afterwards.
+- [ ] A song already in the setlist you choose: the panel says so and nothing moves.
+- [ ] **Offline:** open both setlists once, switch on airplane mode, move a song: the toast says it is saved on this device and will sync, the other setlist already shows it, and after you reconnect the sync chip clears and the move is still there after a refresh.
+- [ ] **Offline, a setlist you have never opened:** the move stops with "Could not move…Nothing was changed", and the song stays put.
+- [ ] A **Viewer** account has no Move button. A band with only one setlist says so instead of opening an empty panel.
 
 ## C. Before you invite anyone
 - [ ] Keep the previous `index.html` so you can roll back (GitHub keeps every version).
