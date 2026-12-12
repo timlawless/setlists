@@ -178,13 +178,13 @@ Start by opening the Menu: the last line should read "Setlist app version: Stage
 - [ ] **Leave Gig Mode open for a minute or two** (screen wake lock) and then lock and unlock the phone: it comes back to the same song with the strip in place.
 
 ### 18. Dialogs, Find key and BPM and the Click button (needs real phones; the automated check cannot show iOS Safari)
-Start by opening the Menu: the last line should read "Setlist app version: Stage 3, chunk 4".
+Start by opening the Menu: the last line should read "Setlist app version: Stage 3, chunk 4b".
 - [ ] **iPhone, Safari and the installed app:** open the Menu (☰) and scroll to the bottom with your thumb. The title row with **Close** stays at the top the whole time and nothing shows above it, not even in the strip under the status bar. Tap **Close**. Repeat for **Band members and access**, **Band settings** and **+ Add song**. Turn the phone sideways and repeat with the Menu.
 - [ ] **Android phone:** the same, and check that the title never wraps to two lines and Close does not shrink.
 - [ ] **Laptop or tablet:** open the Menu in a short browser window so it has to scroll: **Close** stays in view at the top of the panel, and the panel's rounded top corners still look right.
 - [ ] **A song's details:** **Time signature, BPM, Key and Find key and BPM** are on one row. On a small phone the button text is on two lines and still easy to tap (44px). Tap it: the matches appear under the row. Tap **Use** on one: BPM and Key fill in; Save changes keeps them.
 - [ ] **A Viewer account:** the same row without the button.
-- [ ] **+ Add song:** type a title (and artist), tap **Find key and BPM** beside Key: matches appear under the row; **Use** fills BPM and Key but leaves a typed Artist alone; **Create and add** saves them. Close and reopen **+ Add song**: the list and boxes are empty.
+- [ ] **+ Add song:** type a title (and artist), tap **Find key and BPM** beside Key: matches appear **below the Create and add button**, and the button stays where it was (it must never be pushed down or off the screen, even with a long list); **Use** fills BPM and Key but leaves a typed Artist alone; **Create and add** saves them. Close and reopen **+ Add song**: the list and boxes are empty.
 - [ ] **The metronome bar:** the button says **▶ Click**, changes to **■ Stop** while the click runs, and goes back to **▶ Click**. The song's own button and the Gig Mode button use the same words.
 
 ## C. Before you invite anyone
