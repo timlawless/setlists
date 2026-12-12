@@ -55,7 +55,7 @@ pre{margin:6px 0;white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,monospace
 .bc{display:flex;gap:6px;align-items:center}.bc input[type=number]{width:72px;text-align:center}.bc .fl{margin:0 0 0 auto;display:flex;gap:4px;align-items:center;color:var(--ink)}.fl input{width:auto}
 #fx{position:fixed;inset:0;z-index:40;background:var(--flash);opacity:0;pointer-events:none}#fx.on{opacity:.6}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(120px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--ink);color:var(--bg);padding:10px 12px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
-dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:560px;width:calc(100% - 24px);padding:14px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:560px;width:calc(100% - 24px);--dpt:14px;padding:var(--dpt) 14px 14px}
 dialog::backdrop{background:#0008}
 #syncChip{flex:none;padding:6px 10px;border-radius:999px;border:1px solid var(--accent);color:var(--accent);font-size:13px;white-space:nowrap}
 input:disabled,textarea:disabled,select:disabled{opacity:1;color:var(--ink)}
@@ -136,9 +136,8 @@ body.run main{padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}body.
 @media (min-width:700px){.dots{--d:56px;padding:0 12px;flex:1 1 auto}}
 @media (pointer:coarse){button,select,input:not([type=checkbox]):not([type=radio]){min-height:44px}input[type=checkbox]{width:22px;height:22px}}
 /* Dialog title rows: the title takes the free space and Back and Close keep their own size, so a title never gets squeezed into two lines. */
-dialog>.row:first-child{flex-wrap:nowrap;align-items:center}dialog>.row:first-child>b{flex:1 1 auto;min-width:0}dialog>.row:first-child>button{flex:0 0 auto}
-@media (max-width:520px){dialog#menu,dialog#memDlg,dialog#bandDlg,dialog#addDlg{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0;padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(16px + env(safe-area-inset-bottom,0px))}
-dialog#menu>.row:first-child,dialog#memDlg>.row:first-child,dialog#bandDlg>.row:first-child,dialog#addDlg>.row:first-child{position:sticky;top:0;z-index:2;background:var(--card,#fff);padding-bottom:8px}}
+dialog>.row:first-child{position:sticky;top:0;z-index:2;margin:calc(-1 * var(--dpt)) -14px 0;padding:var(--dpt) 14px 8px;background:var(--card,#fff);flex-wrap:nowrap;align-items:center}dialog>.row:first-child>b{flex:1 1 auto;min-width:0}dialog>.row:first-child>button{flex:0 0 auto}
+@media (max-width:520px){dialog#menu,dialog#memDlg,dialog#bandDlg,dialog#addDlg{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0;--dpt:calc(12px + env(safe-area-inset-top,0px));padding:var(--dpt) 14px calc(16px + env(safe-area-inset-bottom,0px))}}
 @media (max-width:899px){#pane,#paneBtn{display:none}}
 @media (min-width:900px){body{font-size:17px}.rt{font-size:1.06em}}
 body:not(.dual) #pane{display:none}
@@ -221,6 +220,8 @@ body.dual #pane{top:calc(var(--hdrH,58px) + 8px);height:calc(100vh - var(--hdrH,
 #gig .gstrip .gnav{position:sticky;bottom:0;z-index:2;flex:none;margin:0 calc(var(--gp) * -1);padding:6px var(--gp);background:var(--bg);border-top:1px solid var(--line)}
 #gig .gstrip .gnav button{padding:8px 4px;font-size:15px} /* the same small buttons on every short screen (touch screens keep their 44px minimum) */
 }
+.keyrow{display:flex;gap:10px;align-items:flex-end}.keyrow>label{flex:1 1 70px;min-width:0}.keyrow>button{flex:none}
+.keyrow-det{margin-top:0}.keyrow-det>button{flex:0 0 auto;width:7em;padding:6px 8px;line-height:1.2;white-space:normal} /* Song Details: Time signature, BPM and Key share the row with Find key and BPM; the button text wraps to two lines so all four fit on a small phone */
 </style>
 </head>
 <body class="out">
@@ -294,13 +295,13 @@ body.dual #pane{top:calc(var(--hdrH,58px) + 8px);height:calc(100vh - var(--hdrH,
 <div id="bar">
   <div class="bt"><b id="now">Metronome</b></div>
   <p id="aMsg" hidden></p>
-  <div class="bc"><button id="bpmDn">−</button><input id="bpm" type="number" value="120" min="20" max="300" inputmode="numeric" aria-label="BPM"><button id="bpmUp">+</button><button id="go" class="primary">Start</button><div id="dots" class="dots" aria-hidden="true"></div><label class="fl"><input type="checkbox" id="fl"> Flash</label></div>
+  <div class="bc"><button id="bpmDn">−</button><input id="bpm" type="number" value="120" min="20" max="300" inputmode="numeric" aria-label="BPM"><button id="bpmUp">+</button><button id="go" class="primary">▶ Click</button><div id="dots" class="dots" aria-hidden="true"></div><label class="fl"><input type="checkbox" id="fl"> Flash</label></div>
 </div>
 <div id="gig" hidden></div>
 <div id="fx"></div><div id="toast"></div>
 
 <dialog id="menu">
-  <div class="row" style="margin:0"><b id="who">Menu</b><button id="menuClose">Close</button></div>
+  <div class="row"><b id="who">Menu</b><button id="menuClose">Close</button></div>
   <h3>Bands</h3>
   <div class="row"><input id="newBand" placeholder="New band name"><button id="mkBand" class="primary">Create band</button></div>
   <div class="row"><input id="joinCode" placeholder="Invite code"><button id="joinBand" class="primary">Join band</button></div>
@@ -324,7 +325,7 @@ body.dual #pane{top:calc(var(--hdrH,58px) + 8px);height:calc(100vh - var(--hdrH,
 </dialog>
 
 <dialog id="syncDlg">
-  <div class="row" style="margin:0"><b>Sync</b><button id="syncClose">Close</button></div>
+  <div class="row"><b>Sync</b><button id="syncClose">Close</button></div>
   <p id="queueWarning" class="warning" role="status" hidden></p>
   <p><small id="syncState"></small></p>
   <div class="row"><button id="retryQueueLoad" type="button" hidden>Retry reading saved changes</button></div>
@@ -334,7 +335,7 @@ body.dual #pane{top:calc(var(--hdrH,58px) + 8px);height:calc(100vh - var(--hdrH,
 </dialog>
 
 <dialog id="memDlg">
-  <div class="row" style="margin:0"><button id="memBack">← Settings</button><b>Band members</b><button id="memClose">Close</button></div>
+  <div class="row"><button id="memBack">← Settings</button><b>Band members</b><button id="memClose">Close</button></div>
   <p><small id="myLevel"></small></p>
   <div class="row" id="linkRow" hidden><small id="linkTxt" style="flex:3;word-break:break-all"></small><button id="linkCopy">Copy band link</button></div>
   <ul id="memList"></ul>
@@ -355,7 +356,7 @@ body.dual #pane{top:calc(var(--hdrH,58px) + 8px);height:calc(100vh - var(--hdrH,
 </dialog>
 
 <dialog id="bandDlg">
-  <div class="row" style="margin:0"><button id="bandBack">← Settings</button><b>Band settings</b><button id="bandClose">Close</button></div>
+  <div class="row"><button id="bandBack">← Settings</button><b>Band settings</b><button id="bandClose">Close</button></div>
   <p><small>Only owners and admins can change these. Band members and invites are under Band members and access.</small></p>
   <div class="row"><input id="bandName" placeholder="Band name"><button id="bandRename">Rename band</button></div>
   <label>Band link ending<input id="slugIn" placeholder="e.g. wc" autocapitalize="none" autocomplete="off" maxlength="30"></label>
@@ -366,9 +367,11 @@ body.dual #pane{top:calc(var(--hdrH,58px) + 8px);height:calc(100vh - var(--hdrH,
 </dialog>
 
 <dialog id="addDlg">
-  <div class="row" style="margin:0"><b>Songs in this band</b><button id="addClose">Close</button></div>
+  <div class="row"><b>Songs in this band</b><button id="addClose">Close</button></div>
   <h3>Create a new song</h3>
-  <div class="grid"><label>Title<input id="nTitle"></label><label>Artist<input id="nArtist"></label><label>BPM<input id="nBpm" type="number" inputmode="numeric"></label><label>Key<input id="nKey"></label></div>
+  <div class="grid"><label>Title<input id="nTitle"></label><label>Artist<input id="nArtist"></label></div>
+  <div class="keyrow"><label>BPM<input id="nBpm" type="number" inputmode="numeric"></label><label>Key<input id="nKey"></label><button id="nFind" type="button">Find key and BPM</button></div>
+  <ul id="nLookup"></ul>
   <div class="row"><button id="addNew" class="primary">Create and add</button></div>
   <input id="songSearch" placeholder="Search songs" style="margin-top:10px">
   <ul id="libList"></ul>
@@ -403,7 +406,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 const norm = (u) => { u = (u || '').trim(); return !u ? null : /^https?:\/\//i.test(u) ? u : 'https://' + u; };
 // A modal dialog is drawn above everything outside it, so while one is open the message is placed inside it; when it closes the message goes back to the page.
-const APP_VERSION = 'Stage 3, chunk 3b'; // change this with every upload, so a stale copy on a phone is easy to spot
+const APP_VERSION = 'Stage 3, chunk 4'; // change this with every upload, so a stale copy on a phone is easy to spot
 const say = (m) => { const t = $('toast'), host = document.querySelector('dialog[open]') || document.body; if (t.parentNode !== host) host.appendChild(t); t.textContent = m; t.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('on'), 3500); };
 $('appVer').textContent = 'Setlist app version: ' + APP_VERSION;
 document.addEventListener('close', (e) => { const g = $('toast'); if (e.target.tagName === 'DIALOG' && e.target.contains(g)) document.body.appendChild(g); }, true);
@@ -1603,7 +1606,7 @@ function detail(s, compact) { // compact is the wide-screen right-hand panel: sh
   const f = (k, l, t = 'text') => `<label>${l}<input data-f="${k}" type="${t}" value="${esc(s[k] ?? '')}"${dis}></label>`;
   const lk = (k, l, big) => `<label><span class="fieldhead"><span>${l}</span>${safe(s[k]) ? `<a ${big ? 'class="openbtn" ' : ''}href="${esc(s[k])}" target="_blank" rel="noopener">${big ? 'Open' : 'open'}</a>` : ''}</span><input data-f="${k}" value="${esc(s[k] ?? '')}" placeholder="${k === 'youtube_url' ? 'Paste a YouTube, Spotify or Moises link here' : 'https://'}"${dis}></label>`
   const actbar = `<div class="actbar">${ro ? '' : `<button type="button" data-a="save" class="primary"><span>Save</span><span>Changes</span></button><div class="actmove"><button type="button" data-a="up" ${i > 0 ? '' : 'disabled'}>▲ Move up</button><button type="button" data-a="down" ${i >= 0 && i < items.length - 1 ? '' : 'disabled'}>▼ Move down</button></div>`}<button type="button" data-a="close">✕ Close</button></div>`;
-  const grid = `<div class="grid meta-grid">${f('title', 'Title')}${f('artist', 'Artist')}${f('version_label', 'Artist version')}${f('time_signature', 'Time signature')}${f('bpm', 'BPM', 'number')}${f('musical_key', 'Key')}</div>`;
+  const grid = `<div class="grid meta-grid">${f('title', 'Title')}${f('artist', 'Artist')}${f('version_label', 'Artist version')}</div><div class="keyrow keyrow-det">${f('time_signature', 'Time signature')}${f('bpm', 'BPM', 'number')}${f('musical_key', 'Key')}${ro ? '' : '<button type="button" data-a="lookup">Find key and BPM</button>'}</div>${ro ? '' : '<ul data-lookup></ul>'}`;
   const struct = ro && !s.song_structure ? '' : `<label>Song structure<textarea data-f="song_structure" rows="${compact ? 1 : 2}"${compact ? ' class="grow"' : ''} placeholder="e.g. V C V C M8 V C Outro"${dis}>${esc(s.song_structure)}</textarea></label>`;
   const bassNow = viewOf(s.id) === 'bass'; // which progression box shows: remembered per person and song
   const ta = (k, rows, ph, value = s[k]) => `<textarea data-f="${k}" rows="${rows}" class="mono${compact ? ' grow' : ''}"${ph ? ` placeholder="${ph}"` : ''}${dis}>${esc(value)}</textarea>`;
@@ -1613,7 +1616,7 @@ function detail(s, compact) { // compact is the wide-screen right-hand panel: sh
   const reason = ro ? '' : `<label>Reason for this change (optional, shown in History)<input data-r="reason" placeholder="e.g. Band plays it faster live"></label>`;
   const lyricsBlk = `${lk('lyrics_url', 'Lyrics link (for example Ultimate Guitar)', true)}${ro ? '' : `<div class="btns"><button data-a="lyrfind">Find lyrics link</button></div><ul data-lyr></ul>`}`;
   const listenBlk = `${lk('youtube_url', 'Listen', true)}<small>Paste a YouTube, Spotify or Moises link here.</small>${ro ? '' : '<div class="btns"><button type="button" data-a="listenfind" data-provider="youtube">YouTube lookup</button></div><ul data-listen></ul>'}`;
-  const buttons = `<div class="btns songtools">${ro ? '' : '<button type="button" data-a="lookup">Look up key and BPM</button>'}<button type="button" data-a="hist">History</button>${ro ? '' : `<button type="button" data-a="remove">Remove from setlist</button><button type="button" data-a="delsong">Delete song</button>`}</div>`;
+  const buttons = `<div class="btns songtools"><button type="button" data-a="hist">History</button>${ro ? '' : `<button type="button" data-a="remove">Remove from setlist</button><button type="button" data-a="delsong">Delete song</button>`}</div>`;
 
   const note = ro ? '<small>You have view-only access in this band.</small>' : '<small>Changes apply to this song in every setlist.</small>';
   const sheet = `<h3>Sheet music, tabs and other links</h3><ul data-links><li><small>Loading…</small></li></ul>${ro ? '' : `<div class="grid"><label>Type<select data-l="kind"><option value="sheet_music">Sheet music</option><option value="tab">Tab</option><option value="lyrics">Lyrics</option><option value="video">Video</option><option value="other">Other</option></select></label><label>Label<input data-l="label"></label><label>Link<input data-l="url" placeholder="https://"></label></div>
@@ -1631,15 +1634,30 @@ function detail(s, compact) { // compact is the wide-screen right-hand panel: sh
   const moreFields = ['reason', 'lyrics', 'listen'].filter((x) => !seq.includes(x)).map((x) => blk[x]).join('');
   const moreSummary = ro ? 'More: lyrics, listening and links' : 'More: lyrics, listening, links and change reason';
   const more = `<details data-more${moreOpen ? ' open' : ''}><summary>${moreSummary}</summary>${moreFields}${sheet}</details>`;
-  return `<div class="detail-ui">${actbar}${grid}${body}${buttons}<ul data-lookup></ul>${note}<ul data-hist></ul>${more}</div>`;
+  return `<div class="detail-ui">${actbar}${grid}${body}${buttons}${note}<ul data-hist></ul>${more}</div>`;
 }
 const CONF = { high: 'confidence: high', medium: 'confidence: medium', check: 'check this tempo' };
-function drawLookup(ul) { // matches already have tempo and key; candidates are recordings to pick from
-  const found = matches.map((m, k) => `<li><span>${esc(m.artist)} – ${esc(m.title)}<br><small>${m.tempo || '?'} bpm · ${esc(m.key_of || '?')}${m.time_sig ? ' · ' + esc(m.time_sig) : ''} · ${esc(m.source || '')} · ${esc(CONF[m.confidence] || '')}</small>${m.note ? `<br><small>${esc(m.note)}</small>` : ''}</span><button data-a="usematch" data-k="${k}">Use</button></li>`);
-  const more = cands.map((c, k) => `<li><span>${esc(c.artist)} – ${esc(c.title)}<br><small>${esc([c.album, c.year].filter(Boolean).join(' · ') || 'Song Finder')}</small></span><button data-a="sfget" data-k="${k}">Get tempo and key</button></li>`);
+function drawLookup(ul, st = { matches, cands }) { // matches already have tempo and key; candidates are recordings to pick from. st is the list to draw: Song Details and Add Song each keep their own
+  const found = st.matches.map((m, k) => `<li><span>${esc(m.artist)} – ${esc(m.title)}<br><small>${m.tempo || '?'} bpm · ${esc(m.key_of || '?')}${m.time_sig ? ' · ' + esc(m.time_sig) : ''} · ${esc(m.source || '')} · ${esc(CONF[m.confidence] || '')}</small>${m.note ? `<br><small>${esc(m.note)}</small>` : ''}</span><button data-a="usematch" data-k="${k}">Use</button></li>`);
+  const more = st.cands.map((c, k) => `<li><span>${esc(c.artist)} – ${esc(c.title)}<br><small>${esc([c.album, c.year].filter(Boolean).join(' · ') || 'Song Finder')}</small></span><button data-a="sfget" data-k="${k}">Get tempo and key</button></li>`);
   ul.innerHTML = found.length || more.length
     ? found.join('') + (more.length ? '<li><small>Pick the recording that matches your song. Adding the artist above narrows the list.</small></li>' + more.join('') : '') + '<li><small>These values come from recordings. Check them against how your band plays the song; your own values always win.</small></li>'
     : '<li><small>No matches. Try fewer words, or fill in the artist.</small></li>';
+}
+async function lookupCall(body) { // the lookup-song Edge Function, shared by Song Details and Add Song. Returns { data } or { message } for a failure
+  const { data, error } = await sb.functions.invoke('lookup-song', { body });
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch {} return { message: m }; }
+  return { data };
+}
+async function getRecording(b, st, ul) { // Get tempo and key for one recording picked from the list; shared by Song Details and Add Song
+  const c = st.cands[+b.dataset.k]; if (!c) return;
+  b.disabled = true; b.textContent = 'Getting…';
+  const r = await lookupCall({ isrc: c.id });
+  if (r.message) { b.disabled = false; b.textContent = 'Get tempo and key'; return say('Lookup failed: ' + r.message); }
+  const m = r.data?.results?.[0];
+  if (!m) { b.disabled = false; b.textContent = 'Not available'; return say(r.data?.note || 'No tempo and key found for that recording.'); }
+  st.matches.push({ ...m, title: m.title || c.title, artist: m.artist || c.artist }); st.cands.splice(+b.dataset.k, 1);
+  drawLookup(ul, st);
 }
 // ---- lyrics link suggestions: LINKS only, never lyrics text, and the app never opens a lyrics page itself. Nothing is saved until the person taps Save changes.
 let lyr = { cands: [], searches: [], note: '' };
@@ -1938,19 +1956,12 @@ $('split').onclick = async (e) => {
       const val = (k) => art.querySelector(`[data-f="${k}"]`).value.trim(), title = val('title'), artist = val('artist');
       if (!title) return say('Type a title first');
       const ul = art.querySelector('[data-lookup]'); ul.innerHTML = '<li><small>Searching…</small></li>';
-      const { data, error } = await sb.functions.invoke('lookup-song', { body: { title, artist } });
-      if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch {} ul.innerHTML = ''; return say('Lookup failed: ' + m); }
-      matches = data?.results || []; cands = data?.candidates || []; drawLookup(ul);
+      const r = await lookupCall({ title, artist });
+      if (r.message) { ul.innerHTML = ''; return say('Lookup failed: ' + r.message); }
+      matches = r.data?.results || []; cands = r.data?.candidates || []; drawLookup(ul);
     }
     else if (a === 'sfget') {
-      const c = cands[+b.dataset.k]; if (!c) return;
-      b.disabled = true; b.textContent = 'Getting…';
-      const { data, error } = await sb.functions.invoke('lookup-song', { body: { isrc: c.id } });
-      if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch {} b.disabled = false; b.textContent = 'Get tempo and key'; return say('Lookup failed: ' + m); }
-      const m = data?.results?.[0];
-      if (!m) { b.disabled = false; b.textContent = 'Not available'; return say(data?.note || 'No tempo and key found for that recording.'); }
-      matches.push({ ...m, title: m.title || c.title, artist: m.artist || c.artist }); cands.splice(+b.dataset.k, 1);
-      drawLookup(art.querySelector('[data-lookup]'));
+      await getRecording(b, { matches, cands }, art.querySelector('[data-lookup]'));
     }
     else if (a === 'usematch') {
       const m = matches[+b.dataset.k]; if (!m) return;
@@ -2001,7 +2012,7 @@ async function openLibrary() {
   if (!setlistId) return say('Create or pick a setlist first');
   try {
     lib = await cached(ck('lib:' + bandId), () => must(sb.from('songs').select('*').eq('band_id', bandId).is('deleted_at', null).order('title')));
-    libFor = bandId; $('songSearch').value = ''; drawLib(); $('addDlg').showModal();
+    libFor = bandId; $('songSearch').value = ''; resetAddLookup(); drawLib(); $('addDlg').showModal();
   } catch {}
 }
 $('addBtn').onclick = openLibrary;
@@ -2028,9 +2039,31 @@ $('addNew').onclick = () => {
     { t: 'songNew', label: title, row: { id: song.id, band_id: bandId, title, artist: song.artist, bpm: song.bpm, musical_key: song.musical_key, created_by: user.id } },
     { t: 'slAdd', row: entry, label: title }
   );
-  ['nTitle', 'nArtist', 'nBpm', 'nKey'].forEach((k) => ($(k).value = ''));
+  ['nTitle', 'nArtist', 'nBpm', 'nKey'].forEach((k) => ($(k).value = '')); resetAddLookup();
   say(`“${title}” added to this setlist. Fill in its details below.`);
   document.querySelector('#list article.open')?.scrollIntoView({ block: 'nearest' });
+};
+
+// ---- Add Song: find key and BPM before the song exists, from the title and artist typed in the form. Nothing is saved until Create and add.
+const addLk = { matches: [], cands: [] };
+function resetAddLookup() { addLk.matches = []; addLk.cands = []; $('nLookup').innerHTML = ''; }
+$('nFind').onclick = async () => {
+  const title = $('nTitle').value.trim(), artist = $('nArtist').value.trim();
+  if (!title) return say('Type a title first');
+  const ul = $('nLookup'), btn = $('nFind'); ul.innerHTML = '<li><small>Searching…</small></li>'; btn.disabled = true;
+  try {
+    const r = await lookupCall({ title, artist });
+    if (r.message) { ul.innerHTML = ''; return say('Lookup failed: ' + r.message); }
+    addLk.matches = r.data?.results || []; addLk.cands = r.data?.candidates || []; drawLookup(ul, addLk);
+  } finally { btn.disabled = false; }
+};
+$('nLookup').onclick = async (e) => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  if (b.dataset.a === 'sfget') return getRecording(b, addLk, $('nLookup'));
+  const m = addLk.matches[+b.dataset.k]; if (!m) return;
+  if (m.tempo) $('nBpm').value = m.tempo; if (m.key_of) $('nKey').value = m.key_of;
+  if (!$('nArtist').value.trim() && m.artist) $('nArtist').value = m.artist;
+  say('Filled in. Tap Create and add to keep it.');
 };
 
 // ---- gig mode
@@ -2176,13 +2209,13 @@ async function getLock() { try { if ('wakeLock' in navigator) lock = await navig
 async function start() {
   if (running) return;
   running = true; // set first, so a second tap while the sound is starting stops it instead of starting twice
-  $('go').textContent = 'Stop'; syncPlay(); // react at once, even if the sound takes a moment
+  $('go').textContent = '■ Stop'; syncPlay(); // react at once, even if the sound takes a moment
   const ok = await unlock();
   if (!running) return;
   beat = 0; clockKind = ok ? 'a' : 'p'; nextT = nowSec() + 0.05; timer = setInterval(tick, 25);
-  $('go').textContent = 'Stop'; getLock(); syncPlay(); drawAudioMsg();
+  $('go').textContent = '■ Stop'; getLock(); syncPlay(); drawAudioMsg();
 }
-function stop() { running = false; clearInterval(timer); lock?.release?.(); lock = null; silentEl?.pause(); $('go').textContent = 'Start'; litDot(-1); $('fx').classList.remove('on'); $('aMsg').hidden = true; syncPlay(); }
+function stop() { running = false; clearInterval(timer); lock?.release?.(); lock = null; silentEl?.pause(); $('go').textContent = '▶ Click'; litDot(-1); $('fx').classList.remove('on'); $('aMsg').hidden = true; syncPlay(); }
 function loadSong(s) { $('bpm').value = s.bpm || 120; $('now').textContent = s.title; perBar = parseInt(s.time_signature) || 4; setDots(perBar); beat = 0; clickSong = s.id; syncPlay(); }
 async function toggleClick(s) { // the same song's button starts it, then stops it
   if (running && clickSong === s.id) { stop(); return; }

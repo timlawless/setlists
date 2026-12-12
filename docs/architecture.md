@@ -386,8 +386,14 @@ Instrument roles (singer, guitarist, bassist, drummer, keyboards, backing singer
 
 ## Details actions bar (Close and Save)
 - The song Details start with a bar (`.actbar`) holding Close and, for people who can edit, Save changes (the primary button, at the far right). It is pinned with `position: sticky`: on a phone or in one pane it sticks just under the top bar (`--hdrH`, the measured top bar height, plus the safe area), and in the two-pane layout it sticks to the top of the right-hand panel. A viewer gets Close only.
-- There is only one Save button. It used to sit in the row of buttons below the fields; that row now holds Look up key and BPM, History, Remove from setlist and Delete song. Use on a suggested link still saves by clicking this Save.
+- There is only one Save button. It used to sit in the row of buttons below the fields; that row now holds History, Remove from setlist and Delete song. Find key and BPM is no longer in it: it sits beside the Key field (see "Dialogs, Find key and BPM and the Click label" below). Use on a suggested link still saves by clicking this Save.
 - Close folds the open row up and brings it back into view (phone, one pane). In two panes the right-hand panel always showed a song, so Close empties it instead ("Select a song to see its details"); it stays empty through redraws until a song is picked, the one pane or two panes button is used, or the band or setlist changes.
+
+## Dialogs, Find key and BPM and the Click label (Stage 3, chunk 4)
+- **Dialog title rows stay in view.** In every dialog (`menu`, `syncDlg`, `memDlg`, `bandDlg`, `addDlg`) the first `.row` (title, Back, Close) is `position: sticky; top: 0` inside the dialog, which is the scrolling box. It is pulled over the dialog's top padding with a negative margin taken from `--dpt` (the dialog's top padding: 14px, or 12px plus the safe area on a full-screen phone dialog), so nothing scrolls into view above it. This used to apply only at 520px wide or less; it now applies at every width. The five title rows lost their inline `margin:0` for this.
+- **Find key and BPM is beside the Key field.** In Song Details the row under Title, Artist and Artist version is Time signature, BPM, Key and the button (`.keyrow.keyrow-det`); the button wraps to two lines so all four fit on a 360px phone. In Add Song the row is BPM, Key and the button (`.keyrow`). A Viewer sees the Details row without the button. The results list (`[data-lookup]` in Details, `#nLookup` in Add Song) sits under the row.
+- **One lookup routine, two lists.** `lookupCall` (calls the `lookup-song` Edge Function), `getRecording` (the Get tempo and key step) and `drawLookup(ul, st)` are shared. Song Details keeps its list in `matches` and `cands`; Add Song keeps its own in `addLk`, so a lookup in one never shows in the other. `resetAddLookup` clears the Add Song list when the dialog opens and after Create and add. In Add Song, Use fills BPM and Key (and Artist only if it is empty); nothing is saved until Create and add. No Edge Function change.
+- **The metronome button is Click.** The bar button reads "▶ Click" and "■ Stop" while running, the same words as each song's button and the Gig Mode button.
 
 ## Layout: phones and tablets
 - Phone: one column. This is what the web app does at every width today.
@@ -464,7 +470,7 @@ Findings from testing on real devices are marked.
 - No automatic install prompt on iOS: users add the app to the Home Screen by hand (Share, then Add to Home Screen, from
   Safari only). **Found in testing:** this is easy to miss, so the app shows an Install card (see Install help below).
 - Web Push only works for installed apps.
-- Sound only plays after a tap (fine: the metronome has a Start button). **Found in testing:** the click was silent in
+- Sound only plays after a tap (fine: the metronome has a Click button). **Found in testing:** the click was silent in
   the browser with the silent switch on until the audio fix described above.
 - Screen wake lock works on recent iOS. The click may stop if the screen locks, so use wake lock on stage.
 - Installed apps have more stable storage. Shared data lives in Supabase, so a cleared cache costs a re-download, but any
