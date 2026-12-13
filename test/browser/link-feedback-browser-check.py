@@ -23,6 +23,15 @@ ob.SEED = json.loads(json.dumps(ob.SEED).replace('u-jo', UID))
 ob.SEED['song_links'] = []
 JO = (UID, 'jo@example.com')
 
+# The three link lookups (Listen, lyrics, chords and bass) get canned replies; each new Listen lookup returns a different link.
+inv = "functions: { invoke: async () => ({ data: null, error: { message: 'x' } }) },"
+assert ob.FAKE.count(inv) == 1, 'the stand-in changed: update this check'
+ob.FAKE = ob.FAKE.replace(inv, r"""functions: { invoke: async (name, o) => { const b = o.body;
+    if (name === 'find-listen-link') { window.__n = (window.__n || 0) + 1; return { data: { candidates: [{ title: b.title, artist: b.artist, detail: 'YouTube', url: 'https://www.youtube.com/watch?v=listen' + window.__n }], note: '' }, error: null }; }
+    if (name === 'find-lyrics-link') return { data: { candidates: [{ title: b.title, artist: b.artist, source: 'Test site', match: 'exact', url: 'https://lyrics.example.com/song' }], note: '' }, error: null };
+    if (name === 'find-progression-link') return { data: { candidates: [{ title: b.title, artist: b.artist, track: 'Guitar', url: 'https://www.songsterr.com/a/wsa/test-tab-s1' }], note: '' }, error: null };
+    return { data: null, error: { message: 'x' } }; } },""")
+
 marker = "    return Promise.resolve({ data: null, error: { code: 'P0001', message: 'unknown function' } });"
 assert ob.FAKE.count(marker) == 1, 'the stand-in changed: update this check'
 ob.FAKE = ob.FAKE.replace(marker, r"""    if (fn === 'apply_offline_operation') {
@@ -140,6 +149,31 @@ def main():
             check(tag + '6a while the click runs, the message is visible, on screen and clear of the metronome bar', r['on'] and r['inView'] and r['clearOfBar'], r)
             pg.click('#go')
             check(tag + '6b no JavaScript errors', not errs, errs); ctx.close()
+
+            # 8. every lookup's Use button saves at once, the same way (Listen used to wait for Save changes)
+            ctx, pg, errs = start(b, url, width); art = open_song(pg, width); n0 = len(ops(pg))
+            asked = []; pg.on('dialog', lambda d: (asked.append(d.message), d.dismiss() if len(asked) == 2 else d.accept()))
+            pg.click(art + ' [data-a="listenfind"][data-provider="youtube"]'); pg.wait_for_selector(art + ' [data-a="listenuse"]', timeout=4000)
+            pg.click(art + ' [data-a="listenuse"]'); pg.wait_for_timeout(1200)
+            check(tag + '8a Listen: Use saves at once and says "Listen link saved."', toast(pg) == 'Listen link saved.' and song(pg).get('youtube_url') == 'https://www.youtube.com/watch?v=listen1' and len(ops(pg)) == n0 + 1, (toast(pg), song(pg).get('youtube_url'), ops(pg)))
+            check(tag + '8b the old "tap Save changes to keep it" wording is gone from the results and the toast', 'Tap Save' not in toast(pg) and 'not saved until' not in text(pg, art), toast(pg))
+            pg.click(art + ' [data-a="listenfind"][data-provider="youtube"]'); pg.wait_for_selector(art + ' [data-a="listenuse"]', timeout=4000)
+            pg.click(art + ' [data-a="listenuse"]'); pg.wait_for_timeout(900)
+            check(tag + '8c replacing a saved Listen link asks first, with real line breaks and both links', len(asked) == 1 and '\n' in asked[0] and '\\n' not in asked[0] and 'Current: https://www.youtube.com/watch?v=listen1' in asked[0] and 'New: https://www.youtube.com/watch?v=listen2' in asked[0], asked[:1])
+            check(tag + '8d agreeing replaces and saves it', song(pg).get('youtube_url') == 'https://www.youtube.com/watch?v=listen2' and toast(pg) == 'Listen link saved.', (song(pg).get('youtube_url'), toast(pg)))
+            n1 = len(ops(pg))
+            pg.click(art + ' [data-a="listenfind"][data-provider="youtube"]'); pg.wait_for_selector(art + ' [data-a="listenuse"]', timeout=4000)
+            pg.click(art + ' [data-a="listenuse"]'); pg.wait_for_timeout(900)
+            check(tag + '8e declining the replace changes and saves nothing', len(asked) == 2 and song(pg).get('youtube_url') == 'https://www.youtube.com/watch?v=listen2' and len(ops(pg)) == n1, (song(pg).get('youtube_url'), ops(pg)))
+            n2 = len(ops(pg))
+            pg.click(art + ' [data-a="lyrfind"]'); pg.wait_for_selector(art + ' [data-a="lyruse"][data-k]', timeout=4000)
+            pg.click(art + ' [data-a="lyruse"][data-k]'); pg.wait_for_timeout(1000)
+            check(tag + '8f Lyrics: Use saves at once and says "Lyrics link saved."', toast(pg) == 'Lyrics link saved.' and song(pg).get('lyrics_url') == 'https://lyrics.example.com/song' and len(ops(pg)) == n2 + 1, (toast(pg), song(pg).get('lyrics_url')))
+            n3 = len(ops(pg))
+            pg.click(art + ' [data-a="progfind"]'); pg.wait_for_selector(art + ' [data-a="proguse"]', timeout=4000)
+            pg.click(art + ' [data-a="proguse"]'); pg.wait_for_timeout(1000)
+            check(tag + '8g Chords: Use saves at once and says "Guitar chords link saved."', toast(pg) == 'Guitar chords link saved.' and song(pg).get('chords_url') == 'https://www.songsterr.com/a/wsa/test-tab-s1' and len(ops(pg)) == n3 + 1, (toast(pg), song(pg).get('chords_url')))
+            check(tag + '8h no JavaScript errors', not errs, errs); ctx.close()
 
             # 7. a Viewer cannot save links, so sees no confirmations
             ctx, pg, errs = start(b, url, width, role='viewer'); art = open_song(pg, width)

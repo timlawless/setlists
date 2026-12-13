@@ -432,3 +432,13 @@ Work package 2. Client-only: **no SQL, Edge Function, queue, service worker, PWA
 - **Known behaviour:** a normal save with no link in it is still silent apart from the generic notice (unchanged, out of scope); a generic "Saved" toast would be a one-line follow-up if wanted.
 - **Version:** `APP_VERSION` is "Stage 3, chunk 5b".
 
+## Stage 3, chunk 5b2: Listen Use saves at once, like lyrics (2026-12-13)
+Follow-up to package 2, requested by Tim: the lookup Use buttons should all behave the same. Client-only; no SQL, Edge Function, queue, service worker, PWA or link-cleaning change.
+- **Before:** Use on a lyrics suggestion and on a chords or bass suggestion filled the box and clicked Save for you; Use on a Listen (YouTube) suggestion only filled the box and said "Tap Save changes to keep it".
+- **Now:** `listenuse` does what `lyruse` and `proguse` do: after the replace question (when a different link is already saved) it fills the box, registers `autosavedLinkNotices[sid]` and clicks Save. The package 2 message then says "Listen link saved." The help line under the Listen results now says "Use saves the link straight away".
+- **Small bug fixed in the same handler:** the Listen replace question was written with doubled backslashes, so it showed a literal `\n` instead of line breaks (lyrics and chords were correct).
+- **Deliberately not changed:** Find key and BPM's Use (`usematch`) still fills the boxes and waits for Save changes. Tempo and key are not links, and the instruction was about link lookups.
+- **Tests:** `test/browser/link-feedback-browser-check.py` now has 74 checks (37 at each of 360 and 1100px), with canned replies for the three lookup functions: Listen Use saves at once and names the link; replacing a saved Listen link asks first with real line breaks, agreeing saves, declining saves nothing; lyrics Use and chords Use each save at once. With the old Listen behaviour put back in a scratch copy, the Listen checks fail. Existing suites unchanged (see the commit message).
+- **Not tested:** the real lookup functions and real phones; checklist B20 covers each Use button by hand.
+- **Version:** `APP_VERSION` is "Stage 3, chunk 5b2".
+

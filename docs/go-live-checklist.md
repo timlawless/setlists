@@ -199,13 +199,13 @@ Start by opening the Menu: the last line should read "Setlist app version: Stage
 - [ ] A **Viewer** account has no Move button. A band with only one setlist says so instead of opening an empty panel.
 
 ### 20. Messages when links are saved (needs real phones)
-Start by opening the Menu: the last line should read "Setlist app version: Stage 3, chunk 5b" (or a later chunk).
+Start by opening the Menu: the last line should read "Setlist app version: Stage 3, chunk 5b2" (or a later chunk).
 - [ ] Open a song's details, then "More: lyrics, listening, links and change reason". Type a link in **Lyrics link**, tap **Save changes**: a message says **Lyrics link saved.** Do the same for **Listen link**.
 - [ ] Paste a link into the **Chords** box (Guitar chords) and into the **Root notes** box (Bass line), then Save: each says **Guitar chords link saved.** or **Bass line link saved.**
 - [ ] Change two links and Save once: the message names both. Clear a link and Save: it says **removed**, not saved.
 - [ ] Type nonsense (for example `javascript:alert(1)`) in a link box and Save: a **red** message starts "Not saved:" and names the link; the old link is still there after a refresh.
 - [ ] Start the metronome (**▶ Click**), then save a link on a small phone: the message sits **above** the metronome bar and is not covered.
-- [ ] Use a suggestion (for example Use on a lyrics or chords suggestion): it saves at once and the message names the link.
+- [ ] Use a suggestion from **each** lookup: **YouTube lookup** (Listen link), **Find lyrics link**, and **Find chords link** or **Find bass tab link**. In every case **Use** saves at once, with no need to tap Save changes, and the message names the link. Where a link is already saved, Use asks before replacing it (the question shows the current and new links on separate lines); tap Cancel and nothing changes.
 - [ ] Under **Sheet music, tabs and other links**: Add link says **Link added: …**; an unusable link is red; the **×** button says **Link removed.**
 - [ ] Airplane mode: save a link. The message says it is saved on this device and will sync; it syncs after you reconnect.
 - [ ] Saving a change with no link in it (for example only the title) shows no link message, as before.
