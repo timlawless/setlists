@@ -210,7 +210,15 @@ Start by opening the Menu: the last line should read "Setlist app version: Stage
 - [ ] Airplane mode: save a link. The message says it is saved on this device and will sync; it syncs after you reconnect.
 - [ ] Saving a change with no link in it (for example only the title) shows no link message, as before.
 
-## C. Before you invite anyone
+### 21. A song with no BPM (needs real phones)
+Start by opening the Menu: the last line should read "Setlist app version: Stage 3, chunk 5c" (or a later chunk).
+- [ ] Find or make a song with **no BPM** (clear the BPM box in Song Details and save). In the setlist tap **▶ Click** on it: the click starts, a message says no BPM is saved and the click uses 120, and the metronome bar shows **No BPM saved · using 120** beside the song title.
+- [ ] While it runs, tap **+** a few times: the note's number follows the BPM box, and the words still say no BPM is saved.
+- [ ] Tap **▶ Click** on a song that **has** a BPM: its tempo is used and there is no note or message.
+- [ ] Gig Mode with the click running: tap **Next** to the song with no BPM: the note appears; tap **Previous**: it goes.
+- [ ] On a small phone with a long song title, the note fits in the bar and nothing is pushed off screen or sideways.
+- [ ] Open that song's details afterwards: the BPM box is still empty (120 was never saved).
+
 - [ ] Keep the previous `index.html` so you can roll back (GitHub keeps every version).
 - [ ] Create the band with your account. Choose its link ending. Add a few songs and a setlist.
 - [ ] Open Band members and access: your invite code is already there and stays the same until you make a new one, so it can be used by several people. Tap **Share invite** (or **Copy code only** and **Copy invite link**).

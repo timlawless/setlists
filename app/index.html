@@ -51,7 +51,7 @@ li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1
 small{color:var(--mute)}
 pre{margin:6px 0;white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--mute)}
 #bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
-.bt{display:flex;align-items:center;gap:8px;margin-bottom:6px}.bt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt{display:flex;align-items:center;gap:8px;margin-bottom:6px}.bt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bt small{flex:none;white-space:nowrap;color:var(--ink);border:1px solid var(--flash);border-radius:999px;padding:1px 8px;font-size:12px}
 .bc{display:flex;gap:6px;align-items:center}.bc input[type=number]{width:72px;text-align:center}.bc .fl{margin:0 0 0 auto;display:flex;gap:4px;align-items:center;color:var(--ink)}.fl input{width:auto}
 #fx{position:fixed;inset:0;z-index:40;background:var(--flash);opacity:0;pointer-events:none}#fx.on{opacity:.6}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(var(--barH,108px) + 12px);z-index:50;background:var(--ink);color:var(--bg);padding:10px 12px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}#toast.bad{background:#b3261e;color:#fff}
@@ -293,7 +293,7 @@ body.dual #pane{top:calc(var(--hdrH,58px) + 8px);height:calc(100vh - var(--hdrH,
 </main>
 
 <div id="bar">
-  <div class="bt"><b id="now">Metronome</b></div>
+  <div class="bt"><b id="now">Metronome</b><small id="nowNote" hidden></small></div>
   <p id="aMsg" hidden></p>
   <div class="bc"><button id="bpmDn">−</button><input id="bpm" type="number" value="120" min="20" max="300" inputmode="numeric" aria-label="BPM"><button id="bpmUp">+</button><button id="go" class="primary">▶ Click</button><div id="dots" class="dots" aria-hidden="true"></div><label class="fl"><input type="checkbox" id="fl"> Flash</label></div>
 </div>
@@ -414,7 +414,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 const norm = (u) => { u = (u || '').trim(); return !u ? null : /^https?:\/\//i.test(u) ? u : 'https://' + u; };
 // A modal dialog is drawn above everything outside it, so while one is open the message is placed inside it; when it closes the message goes back to the page.
-const APP_VERSION = 'Stage 3, chunk 5b2'; // change this with every upload, so a stale copy on a phone is easy to spot
+const APP_VERSION = 'Stage 3, chunk 5c'; // change this with every upload, so a stale copy on a phone is easy to spot
 const say = (m, kind) => { const t = $('toast'), host = document.querySelector('dialog[open]') || document.body; if (t.parentNode !== host) host.appendChild(t); t.textContent = m; t.classList.toggle('bad', kind === 'bad'); t.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('on'), 3500); };
 $('appVer').textContent = 'Setlist app version: ' + APP_VERSION;
 document.addEventListener('close', (e) => { const g = $('toast'); if (e.target.tagName === 'DIALOG' && e.target.contains(g)) document.body.appendChild(g); }, true);
@@ -2285,10 +2285,16 @@ async function start() {
   $('go').textContent = '■ Stop'; getLock(); syncPlay(); drawAudioMsg();
 }
 function stop() { running = false; clearInterval(timer); lock?.release?.(); lock = null; silentEl?.pause(); $('go').textContent = '▶ Click'; litDot(-1); $('fx').classList.remove('on'); $('aMsg').hidden = true; syncPlay(); }
-function loadSong(s) { $('bpm').value = s.bpm || 120; $('now').textContent = s.title; perBar = parseInt(s.time_signature) || 4; setDots(perBar); beat = 0; clickSong = s.id; syncPlay(); }
+const DEFAULT_BPM = 120; let clickNoBpm = false;
+function drawNowNote() { // a song with no saved BPM is clicked at the default tempo, and the bar says so while the box still shows that default
+  const n = $('nowNote'), v = +$('bpm').value || DEFAULT_BPM;
+  n.hidden = !clickNoBpm; if (clickNoBpm) n.textContent = 'No BPM saved · using ' + v;
+}
+function loadSong(s) { clickNoBpm = !(+s.bpm > 0); $('bpm').value = s.bpm || DEFAULT_BPM; drawNowNote(); $('now').textContent = s.title; perBar = parseInt(s.time_signature) || 4; setDots(perBar); beat = 0; clickSong = s.id; syncPlay(); }
 async function toggleClick(s) { // the same song's button starts it, then stops it
   if (running && clickSong === s.id) { stop(); return; }
-  loadSong(s); if (!running) await start();
+  loadSong(s); if (clickNoBpm && !running) say('No BPM saved for this song, so the click uses ' + DEFAULT_BPM + '. Add one in Song Details.');
+  if (!running) await start();
 }
 function syncPlay() { // keep every Click button's label in step with the metronome
   $('bar').classList.toggle('on', running); document.body.classList.toggle('run', running);
@@ -2297,8 +2303,9 @@ function syncPlay() { // keep every Click button's label in step with the metron
 }
 $('go').onclick = () => (running ? stop() : start());
 setDots(perBar);
-$('bpmDn').onclick = () => ($('bpm').value = Math.max(20, +$('bpm').value - 1));
-$('bpmUp').onclick = () => ($('bpm').value = Math.min(300, +$('bpm').value + 1));
+$('bpm').addEventListener('input', drawNowNote);
+$('bpmDn').onclick = () => { $('bpm').value = Math.max(20, +$('bpm').value - 1); drawNowNote(); };
+$('bpmUp').onclick = () => { $('bpm').value = Math.min(300, +$('bpm').value + 1); drawNowNote(); };
 $('tone').onclick = async () => { const ok = await unlock(); if (ok) beep(ctx.currentTime + 0.02, 440, 0.4, 0.4); say(ok ? 'Test tone sent' : 'No sound: check the silent switch and the volume, and open the app in Safari or Chrome'); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && running) { ctx?.resume(); silentEl?.play().catch(() => {}); getLock(); } });
 setInterval(() => {
