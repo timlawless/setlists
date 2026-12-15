@@ -108,6 +108,11 @@ export const createClient = () => ({
   rpc: (fn, a) => {
     if (window.__failNet) return Promise.resolve(NET);
     if (fn === 'invite_preview') { const i = db.band_invites.find((x) => x.code === a.p_code); const b = i && db.bands.find((x) => x.id === i.band_id); return Promise.resolve({ data: i ? [{ band_name: b.name, role: i.role }] : [], error: null }); }
+    if (fn === 'band_member_emails') { // SQL v19: members of the band get every member's email; anyone else gets nothing; db.no_member_emails stands for "v19 not run yet"
+      if (db.no_member_emails) return Promise.resolve({ data: null, error: { code: 'PGRST202', message: 'Could not find the function public.band_member_emails' } });
+      const u = me(); const inBand = u && db.band_members.some((m) => m.band_id === a.p_band && m.user_id === u.id);
+      return Promise.resolve({ data: inBand ? db.band_members.filter((m) => m.band_id === a.p_band).map((m) => ({ user_id: m.user_id, email: (db.users.find((x) => x.id === m.user_id) || {}).email || null })) : [], error: null });
+    }
     if (fn === 'join_band') {
       const u = me(); const i = db.band_invites.find((x) => x.code === a.p_code);
       if (!u) return Promise.resolve({ data: null, error: { code: 'P0001', message: 'not authenticated' } });

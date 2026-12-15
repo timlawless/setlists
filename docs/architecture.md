@@ -102,6 +102,7 @@ A band's data must only reach its members, and that is enforced **on the server*
 - Every read and write is checked by row-level security against the person's membership of the band.
 - The app only asks for bands the user belongs to, but nothing relies on that.
 - Joining is by invite code typed in by the new person, created by an owner or admin. Removing a member revokes access immediately.
+- **Decided (December 2026):** every member of a band can see every member's email address on Band members and access. Emails live in Supabase's login table (`auth.users`), which the app cannot read, so the function `band_member_emails(p_band)` (SQL v19, SECURITY DEFINER) returns them, and only for a band the caller belongs to. It is revoked from anonymous visitors and adds no table, policy or copied column. The app keeps the emails in memory only, never in the saved copy of the member list, so they are not stored on the device and do not show offline.
 
 ## Access control
 Hiding a button in the app is a convenience. The database enforces all of this.
@@ -109,6 +110,7 @@ Hiding a button in the app is a convenience. The database enforces all of this.
 | | Owner | Admin | Editor | Viewer |
 | --- | --- | --- | --- | --- |
 | Read songs, setlists, links, history, members | Yes | Yes | Yes | Yes |
+| See the email addresses of the band's members (SQL v19; own band only) | Yes | Yes | Yes | Yes |
 | Add and edit songs, setlists and links (including soft delete) | Yes | Yes | Yes | No |
 | Add a reason (note) to a song's History without changing the song | Yes | Yes | Yes | No |
 | Create and list invite codes | Yes | Yes | No | No |
@@ -572,6 +574,7 @@ These are not Edge Functions. Keep them in `sql/`, outside the public `app/` fol
 | v13 | Allows the `backing` instrument role: widens the rule on `band_members.roles` if there is one (check rule or list type), and changes nothing if there is none |
 | v14 | `offline_operation_receipts` and `apply_offline_operation(...)`: transactional, per-user idempotency for offline queue writes; SECURITY INVOKER. The RPC also handles reason-only `note` operations by calling `add_song_note(...)` from v15. |
 | v15 | `add_song_note(song, note)`: adds a reason to a song's History as its own entry, without changing the song or any earlier entry |
+| v19 | `band_member_emails(band)`: each member's email, returned only to members of that band (reads `auth.users` through a SECURITY DEFINER function; revoked from anonymous visitors). Independent of v18 |
 | check_schema | A read-only checklist of which updates are present |
 
 This branch contains migration files v1, v2, v9-v11 and v12-v15. The historical v3-v8 files and `check_schema.sql` are
@@ -589,6 +592,8 @@ The `lookup-song` Edge Function is deployed separately under Edge Functions and 
 - `song_views` can be read and changed only by the person it belongs to, and only for their own bands. It holds a view name, not the chords themselves.
 
 ## Testing so far
+Member emails (SQL v19, chunk 5d): `test/sql/member-emails-sql-check.mjs` runs the real v19 file twice on PGlite (a real Postgres engine) with a stand-in for Supabase's auth tables and roles: 14 checks, and two deliberately weakened copies fail the checks they should. `test/browser/member-emails-browser-check.py` has 36 checks in headless Chromium against the stand-in database. Neither was run on the real Supabase project or a real phone.
+
 Database changes were tested on a local PostgreSQL 16 with a stand-in for Supabase's auth layer: 97 permission checks
 across owner, admin, editor, viewer and a non-member (with deliberately weakened rules to confirm the tests catch
 mistakes), and separate checks for the last-used setlist, band deletion, the logo limits and the offline sync engine
