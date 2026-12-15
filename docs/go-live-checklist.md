@@ -219,6 +219,17 @@ Start by opening the Menu: the last line should read "Setlist app version: Stage
 - [ ] On a small phone with a long song title, the note fits in the bar and nothing is pushed off screen or sideways.
 - [ ] Open that song's details afterwards: the BPM box is still empty (120 was never saved).
 
+### 22. Member emails (needs SQL v19 and a real phone)
+- [ ] **Back up first, then run SQL v19.** Supabase, SQL Editor, new query: paste all of `schema_v19_member_emails.sql`, Run. (Safe to run twice; it adds one function and changes nothing else. It does not matter whether v18 has been run.) Also put the file in the repository's `sql/` folder. Do this BEFORE uploading the new `index.html`.
+- [ ] Menu, last line reads "Setlist app version: Stage 3, chunk 5d" (or a later chunk).
+- [ ] **Band members and access**, signed in as the owner: under each name there is a small email address, then the instrument line. Yours is shown too.
+- [ ] Sign in with an editor and with a viewer account: both see everyone's email address.
+- [ ] Switch on airplane mode and open Band members and access again: the saved list shows, with no emails and no error.
+- [ ] With two bands, the list for each band shows only that band's members and their emails.
+- [ ] A long email wraps inside the screen: nothing is pushed sideways on a small phone.
+- [ ] Only if you want to test the "v19 not run yet" case: upload the page before running the SQL on a throwaway copy: the list shows names and no emails.
+
+## C. Before you invite anyone
 - [ ] Keep the previous `index.html` so you can roll back (GitHub keeps every version).
 - [ ] Create the band with your account. Choose its link ending. Add a few songs and a setlist.
 - [ ] Open Band members and access: your invite code is already there and stays the same until you make a new one, so it can be used by several people. Tap **Share invite** (or **Copy code only** and **Copy invite link**).

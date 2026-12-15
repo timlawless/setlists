@@ -414,7 +414,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 const norm = (u) => { u = (u || '').trim(); return !u ? null : /^https?:\/\//i.test(u) ? u : 'https://' + u; };
 // A modal dialog is drawn above everything outside it, so while one is open the message is placed inside it; when it closes the message goes back to the page.
-const APP_VERSION = 'Stage 3, chunk 5c'; // change this with every upload, so a stale copy on a phone is easy to spot
+const APP_VERSION = 'Stage 3, chunk 5d'; // change this with every upload, so a stale copy on a phone is easy to spot
 const say = (m, kind) => { const t = $('toast'), host = document.querySelector('dialog[open]') || document.body; if (t.parentNode !== host) host.appendChild(t); t.textContent = m; t.classList.toggle('bad', kind === 'bad'); t.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('on'), 3500); };
 $('appVer').textContent = 'Setlist app version: ' + APP_VERSION;
 document.addEventListener('close', (e) => { const g = $('toast'); if (e.target.tagName === 'DIALOG' && e.target.contains(g)) document.body.appendChild(g); }, true);
@@ -997,10 +997,20 @@ async function openMembers() {
   $('myLevel').textContent = `You are ${LEVELS[myLevel()]} in this band.` + (a ? '' : ' Only owners and admins can change this list.');
   $('emailChoose').hidden = true; $('memDlg').showModal(); if (a) ensureInvite(); await loadMembers();
 }
+async function loadMemberEmails() { // every member sees the band's emails (SQL v19). Kept in memory only, never saved on the device, so they show while online
+  const b = bandId; memEmails = {};
+  try {
+    const r = await sb.rpc('band_member_emails', { p_band: b });
+    if (r.error || !Array.isArray(r.data) || b !== bandId) return; // offline, or v19 not run yet: the list simply shows no emails
+    memEmails = Object.fromEntries(r.data.map((x) => [x.user_id, x.email || '']));
+    drawMembers();
+  } catch {}
+}
 async function loadMembers() {
+  memEmails = {};
   try {
     const rows = await cached(ck('members:' + bandId), () => must(sb.from('band_members').select('user_id,role,roles,profiles(display_name)').eq('band_id', bandId)));
-    memRows = rows; drawMembers();
+    memRows = rows; drawMembers(); loadMemberEmails();
   } catch { $('memList').innerHTML = '<li><small>Could not load the member list</small></li>'; }
 }
 function drawMembers() {
@@ -1015,7 +1025,8 @@ function drawMembers() {
     const who = mine && editName
       ? `<input data-nm value="${esc(nm)}" maxlength="50" autocomplete="name" style="width:auto;max-width:180px"> <button data-nsave>Save</button> <button data-ncancel>Cancel</button>`
       : `<b>${esc(nm || 'Unnamed')}</b>${mine ? ' (you) <button data-nedit>Edit name</button>' : ''}`; // you can change your own name, nobody else's
-    return `<li><span>${who}<br><small>${esc(inst || 'No instrument chosen')}</small></span><span>${ctl}</span></li>`;
+    const em = memEmails[m.user_id] ? `<br><small style="word-break:break-all">${esc(memEmails[m.user_id])}</small>` : '';
+    return `<li><span>${who}${em}<br><small>${esc(inst || 'No instrument chosen')}</small></span><span>${ctl}</span></li>`;
   }).join('');
 }
 $('memBtn').onclick = () => { $('menu').close(); openMembers(); };
@@ -1031,7 +1042,7 @@ function openBandSettings() {
 $('bandSetBtn').onclick = () => { $('menu').close(); openBandSettings(); };
 $('bandClose').onclick = () => $('bandDlg').close();
 // ---- your own name: shown to bandmates in the members list and the history; only you can change it
-let myName = '', editName = false, memRows = [];
+let myName = '', editName = false, memRows = [], memEmails = {};
 async function loadMyName() {
   try { myName = JSON.parse(localStorage.getItem(ck('myname')) || 'null') || ''; } catch { myName = ''; }
   myName = myName || user?.user_metadata?.display_name || ''; $('myName').value = myName;
@@ -1463,7 +1474,7 @@ sb.auth.onAuthStateChange((e, s) => {
   $('who').textContent = user ? user.email : 'Menu';
   if (user) scanCachedAccess(user.id);
   if (user) { try { localStorage.setItem('hadAccount', '1'); } catch {} }
-  if (e === 'SIGNED_OUT') setAuthMode('old');
+  if (e === 'SIGNED_OUT') { setAuthMode('old'); memEmails = {}; }
   if (e === 'PASSWORD_RECOVERY') { recovering = true; showPanel('pNew'); }
   if (wasProvisional && user && user.id === before) quietRefresh = true; // the saved copy is already on screen: only redraw if something changed
   if ((user?.id || null) !== before || (e === 'INITIAL_SESSION' && user)) startupRefreshPending = Boolean(user);
