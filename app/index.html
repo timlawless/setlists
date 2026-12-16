@@ -414,7 +414,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 const norm = (u) => { u = (u || '').trim(); return !u ? null : /^https?:\/\//i.test(u) ? u : 'https://' + u; };
 // A modal dialog is drawn above everything outside it, so while one is open the message is placed inside it; when it closes the message goes back to the page.
-const APP_VERSION = 'Stage 3, chunk 5d'; // change this with every upload, so a stale copy on a phone is easy to spot
+const APP_VERSION = 'Stage 3, chunk 5e'; // change this with every upload, so a stale copy on a phone is easy to spot
 const say = (m, kind) => { const t = $('toast'), host = document.querySelector('dialog[open]') || document.body; if (t.parentNode !== host) host.appendChild(t); t.textContent = m; t.classList.toggle('bad', kind === 'bad'); t.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('on'), 3500); };
 $('appVer').textContent = 'Setlist app version: ' + APP_VERSION;
 document.addEventListener('close', (e) => { const g = $('toast'); if (e.target.tagName === 'DIALOG' && e.target.contains(g)) document.body.appendChild(g); }, true);
@@ -1816,17 +1816,20 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const tidyTitle = (t) => (t || '').replace(/[([].*?[)\]]/g, ' ').replace(/\s+-\s+.*$/, '').replace(/\s+(feat\.?|ft\.?|featuring)\s+.*$/i, '').replace(/["“”]/g, '').replace(/\s+/g, ' ').trim();
 const tidyArtist = (a) => (a || '').replace(/[([].*?[)\]]/g, ' ').replace(/\s+(feat\.?|ft\.?|featuring|with)\s+.*$/i, '').replace(/["“”]/g, '').replace(/\s+/g, ' ').trim();
 const progSearchLinks = (v, title, artist) => {
-  const t = tidyTitle(title) || title, a = tidyArtist(artist) || artist, qt = `"${t}" "${a}"`;
-  const g = (extra, site) => `https://www.google.com/search?q=${enc(`${qt} ${extra}${site ? ' site:' + site : ''}`.replace(/\s+/g, ' ').trim())}`;
+  // The searches are typed the way a person would type them, "Runnin' down a dream, Tom Petty bass tab", with no quotation marks:
+  // quoted words must all match exactly, so a page that spells the title differently (Runnin' or Running) would be missed.
+  const t = tidyTitle(title) || title, a = tidyArtist(artist) || artist;
+  const q = (extra) => `${t}, ${a} ${extra}`.replace(/\s+/g, ' ').trim();
+  const g = (extra, site) => `https://www.google.com/search?q=${enc(`${q(extra)}${site ? ' site:' + site : ''}`)}`;
   const raw = v === 'bass'
-    ? [{ label: 'Search Ultimate Guitar: bass tabs', note: 'Search results, not a direct tab link', url: g('bass tab', 'tabs.ultimate-guitar.com') },
+    ? [{ label: 'Search Google: bass tab', note: 'Search results, not a direct tab link', url: g('bass tab') },
+      { label: 'Search Ultimate Guitar: bass tabs', note: 'Search results, not a direct tab link', url: g('bass tab', 'tabs.ultimate-guitar.com') },
       { label: 'Search Songsterr: bass tabs', note: 'Search results, not a direct tab link', url: g('bass', 'songsterr.com') },
-      { label: 'Search YouTube: bass lesson', note: 'Video search results', url: `https://www.youtube.com/results?search_query=${enc(`${t} ${a} bass line lesson`)}` },
-      { label: 'Search Google: bass tab', note: 'Search results, not a direct tab link', url: g('bass tab') }]
-    : [{ label: 'Search Ultimate Guitar: chords', note: 'Search results, not a direct tab link', url: g('chords', 'tabs.ultimate-guitar.com') },
+      { label: 'Search YouTube: bass lesson', note: 'Video search results', url: `https://www.youtube.com/results?search_query=${enc(`${t} ${a} bass line lesson`)}` }]
+    : [{ label: 'Search Google: chords', note: 'Search results, not a direct tab link', url: g('chords') },
+      { label: 'Search Ultimate Guitar: chords', note: 'Search results, not a direct tab link', url: g('chords', 'tabs.ultimate-guitar.com') },
       { label: 'Search Songsterr', note: 'Search results, not a direct tab link', url: g('', 'songsterr.com') },
-      { label: 'Search Chordify', note: 'Search results, not a direct tab link', url: g('', 'chordify.net') },
-      { label: 'Search Google: chords', note: 'Search results, not a direct tab link', url: g('chords') }];
+      { label: 'Search Chordify', note: 'Search results, not a direct tab link', url: g('', 'chordify.net') }];
   return raw.map((l) => ({ ...l, url: cleanLink(l.url) })).filter((l) => l.url);
 };
 async function drawProg(art) {
