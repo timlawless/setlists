@@ -591,6 +591,10 @@ The `lookup-song` Edge Function is deployed separately under Edge Functions and 
 - Emails contain codes, not links, and codes expire. Passwords must be at least 8 characters.
 - `song_views` can be read and changed only by the person it belongs to, and only for their own bands. It holds a view name, not the chords themselves.
 
+## Progression links (Find chords link and Find bass tab link)
+- The app asks the `find-progression-link` function (Songsterr's unofficial search API) for direct tab pages, and always lists four search links of its own. The search links are written the way a person searches, with no quotation marks (`Runnin' down a dream, Tom Petty bass tab`), because quoted words must all match exactly and a different spelling of the title would be missed. Per view: Google (plain), Ultimate Guitar, Songsterr, then Chordify for guitar or a YouTube bass-lesson search for bass. The site searches are Google `site:` searches. They are search pages, not direct tab links, and only a Songsterr result can be saved with Use.
+- Known problems with the Songsterr matching (spelling, popularity, wrong track) are listed in the Stage 3 chunk 5e section of `AI_HANDOFF.MD`. Ultimate Guitar is not scraped. Google's Custom Search JSON API cannot be used (closed to new customers, shuts down on 1 January 2027).
+
 ## Testing so far
 Member emails (SQL v19, chunk 5d): `test/sql/member-emails-sql-check.mjs` runs the real v19 file twice on PGlite (a real Postgres engine) with a stand-in for Supabase's auth tables and roles: 14 checks, and two deliberately weakened copies fail the checks they should. `test/browser/member-emails-browser-check.py` has 36 checks in headless Chromium against the stand-in database. Neither was run on the real Supabase project or a real phone.
 

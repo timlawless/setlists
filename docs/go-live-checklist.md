@@ -229,6 +229,16 @@ Start by opening the Menu: the last line should read "Setlist app version: Stage
 - [ ] A long email wraps inside the screen: nothing is pushed sideways on a small phone.
 - [ ] Only if you want to test the "v19 not run yet" case: upload the page before running the SQL on a throwaway copy: the list shows names and no emails.
 
+### 23. Search links for chords and bass tabs (needs real phones)
+No SQL or function change this time: upload the new `index.html` only (leave `config.js` alone).
+- [ ] Menu, last line reads "Setlist app version: Stage 3, chunk 5e" (or a later chunk).
+- [ ] Open a song that has a title and an artist (for example Runnin' Down a Dream, Tom Petty). In Song Details tap **Find bass tab link**. Under any direct Songsterr results, the first search link is **Search Google: bass tab**; tap **Open search**. The Google search box shows `Runnin' Down a Dream, Tom Petty bass tab` with no quotation marks, and one of the top few results is the right tab (your usual way of finding it).
+- [ ] The other bass links still work: Ultimate Guitar, Songsterr and the YouTube bass lesson search.
+- [ ] Switch to **Guitar chords** and tap **Find chords link**: the first search link is **Search Google: chords** (plain, no quotation marks), then Ultimate Guitar, Songsterr and Chordify.
+- [ ] Try a song whose title you type with the other spelling (Running or Runnin'): the plain Google search still finds the tab.
+- [ ] Leave the artist empty and tap Find: it asks for the artist and shows no links.
+- [ ] Direct Songsterr results, Use, and the replace-link question behave exactly as before.
+
 ## C. Before you invite anyone
 - [ ] Keep the previous `index.html` so you can roll back (GitHub keeps every version).
 - [ ] Create the band with your account. Choose its link ending. Add a few songs and a setlist.
