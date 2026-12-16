@@ -1,5 +1,5 @@
 // Supabase Edge Function: find-progression-link
-// Returns direct Songsterr song/tab pages only. It does not fetch or return tab notation.
+// Returns direct Songsterr tab pages (the guitar page, or the bass page which opens on the bass track). It does not fetch or return tab notation.
 // Songsterr's keyless JSON search endpoint is unofficial; keep requests small and handle outages gracefully.
 // Deploy as find-progression-link with Verify JWT OFF; this function validates the signed-in user itself.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
@@ -12,41 +12,95 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const UA = 'SetlistApp/1.0 (+https://timlawless.github.io/setlists/)';
-type Candidate = { id: string; title: string; artist: string; url: string; track: string };
+// BEGIN ranking (pure functions, no network. test/progression-ranking.test.mjs loads this exact block, so keep it free of Deno and imports)
+type Candidate = { id: string; title: string; artist: string; url: string; track: string; trackName: string; views: number };
 
-const norm = (v: unknown): string =>
-  String(v ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const base = (v: unknown): string =>
+  String(v ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+const norm = (v: unknown): string => base(v).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 const slug = (v: unknown): string => norm(v).replace(/\s+/g, '-').replace(/^-|-$/g, '');
-const scorePart = (actual: string, wanted: string): number =>
-  actual === wanted ? 50 : actual.startsWith(wanted) || wanted.startsWith(actual) ? 25 : actual.includes(wanted) ? 10 : 0;
+// Words are compared loosely so spelling differences do not hide the right song: "&" is "and", apostrophes disappear,
+// and a dropped final g is the same word (runnin' and running both become runnin).
+const words = (v: unknown): string[] =>
+  base(v).replace(/&/g, ' and ').replace(/['\u2019`]/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
+    .map((w) => (w.length > 5 && w.endsWith('ing') ? w.slice(0, -1) : w));
+const sameWords = (a: string[], b: string[]): boolean => a.length === b.length && a.every((w, i) => w === b[i]);
+const startsWithWords = (long: string[], short: string[]): boolean => short.length > 0 && short.length <= long.length && short.every((w, i) => long[i] === w);
+const stripBrackets = (v: string): string => v.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\s[-\u2013]\s.*$/, ' ');
+const VARIANT = /\b(live|acoustic|cover|karaoke|tribute|remix|demo|instrumental|unplugged|rehearsal|version|lesson|backing|strings|session|medley)\b/;
+
+// 50 = same title, 45 = same title once (brackets) and " - ..." are ignored, 20 = one title starts with the other
+function scoreTitle(actual: string, wanted: string): { score: number; variant: boolean } {
+  const aw = words(actual), ww = words(wanted);
+  const variant = VARIANT.test(base(actual)) && !VARIANT.test(base(wanted));
+  if (sameWords(aw, ww)) return { score: 50, variant: false };
+  const ac = words(stripBrackets(actual)), wc = words(stripBrackets(wanted));
+  if (ac.length && sameWords(ac, wc)) return { score: 45, variant };
+  if ((aw.length >= 3 && startsWithWords(ww, aw)) || (ww.length >= 1 && startsWithWords(aw, ww))) return { score: 20, variant };
+  return { score: 0, variant };
+}
+const artistWords = (v: string): string[] => {
+  const w = words(String(v).replace(/\b(feat|ft|featuring)\b.*$/i, ' '));
+  return w[0] === 'the' ? w.slice(1) : w;
+};
+// 50 = same artist, 40 = one name starts with the other ("Tom Petty" and "Tom Petty and the Heartbreakers"), 30 = they share a named artist
+function scoreArtist(actual: string, wanted: string): number {
+  const aw = artistWords(actual), ww = artistWords(wanted);
+  if (!aw.length || !ww.length) return 0;
+  if (sameWords(aw, ww)) return 50;
+  if (startsWithWords(aw, ww) || startsWithWords(ww, aw)) return 40;
+  const parts = (v: string) => String(v).split(/\s*(?:,|\/|\band\b|&)\s*/i).map((x) => artistWords(x).join(' ')).filter(Boolean);
+  const mine = parts(wanted);
+  return parts(actual).some((p) => mine.includes(p)) ? 30 : 0;
+}
+const trackViews = (t: any): number => Math.max(0, Number(t?.views) || 0);
+const isInstrument = (track: any, instrument: string): boolean => {
+  const inst = base(track?.instrument);
+  return instrument === 'bass' ? inst.includes('bass') || String(track?.hash ?? '').startsWith('bass_') : inst.includes('guitar') && !inst.includes('bass');
+};
+// Songsterr says which track is the popular one for each instrument; if that is not a real guitar or bass track, take the most viewed one.
+function pickTrack(song: any, instrument: string): any {
+  const tracks: any[] = Array.isArray(song?.tracks) ? song.tracks : [];
+  const idx = tracks.map((t, i) => (isInstrument(t, instrument) ? i : -1)).filter((i) => i >= 0);
+  if (!idx.length) return null;
+  const popular = Number(instrument === 'bass' ? song?.popularTrackBass : song?.popularTrackGuitar);
+  const pick = idx.includes(popular) ? popular : idx.reduce((best, i) => (trackViews(tracks[i]) > trackViews(tracks[best]) ? i : best), idx[0]);
+  return tracks[pick];
+}
 
 function rankSongs(rows: any[], title: string, artist: string, instrument: string): Candidate[] {
-  const wantedTitle = norm(title), wantedArtist = norm(artist), seen = new Set<string>();
-  return (Array.isArray(rows) ? rows : []).map((song) => {
+  const seen = new Set<string>();
+  const scored = (Array.isArray(rows) ? rows : []).map((song) => {
     const songTitle = String(song?.title ?? ''), songArtist = String(song?.artist ?? '');
-    const tracks = Array.isArray(song?.tracks) ? song.tracks : [];
-    const matchingTracks = tracks.filter((track: any) => {
-      const name = norm(track?.instrument ?? '');
-      return instrument === 'bass' ? name.includes('bass') : name.includes('guitar');
-    });
-    const track = matchingTracks[0];
-    const score = scorePart(norm(songTitle), wantedTitle) + scorePart(norm(songArtist), wantedArtist);
     const id = String(song?.songId ?? song?.id ?? '');
-    return { songTitle, songArtist, track, id, score };
-  }).filter((x) => x.id && x.track && x.score >= 60)
-    .sort((a, b) => b.score - a.score)
-    .filter((x) => {
-      const key = x.id;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    }).slice(0, 4).map((x) => ({
-      id: `songsterr:${x.id}`, title: x.songTitle, artist: x.songArtist,
-      track: String(x.track?.instrument ?? x.track?.name ?? (instrument === 'bass' ? 'Bass' : 'Guitar')),
-      url: `https://www.songsterr.com/a/wsa/${slug(x.songArtist)}-${slug(x.songTitle)}-tab-s${x.id}`,
-    }));
+    const track = song?.isJunk === true ? null : pickTrack(song, instrument);
+    const t = scoreTitle(songTitle, title), a = scoreArtist(songArtist, artist);
+    const score = t.score + a - (t.variant ? 20 : 0);
+    const views = trackViews(track);
+    return { songTitle, songArtist, id, track, views, titleScore: t.score, artistScore: a, score, rank: score + 3 * Math.log10(views + 1) };
+  }).filter((x) => x.id && x.track && x.titleScore >= 20 && x.artistScore >= 30 && x.score >= 60)
+    .sort((a, b) => b.rank - a.rank)
+    .filter((x) => (seen.has(x.id) ? false : (seen.add(x.id), true)));
+  // Songsterr also holds many near-empty uploads of the same song: when a clearly popular tab exists, leave those out.
+  const best = scored.reduce((m, x) => Math.max(m, x.views), 0);
+  return scored.filter((x) => best < 100 || x.views * 200 >= best).slice(0, 4).map((x) => ({
+    id: `songsterr:${x.id}`, title: x.songTitle, artist: x.songArtist,
+    track: String(x.track?.instrument ?? (instrument === 'bass' ? 'Bass' : 'Guitar')),
+    trackName: String(x.track?.name ?? ''), views: x.views,
+    // the bass page has its own address, and it opens on the bass track
+    url: `https://www.songsterr.com/a/wsa/${slug(x.songArtist)}-${slug(x.songTitle)}-${instrument === 'bass' ? 'bass-tab' : 'tab'}-s${x.id}`,
+  }));
 }
+
+// One or two Songsterr searches: the artist as typed, and the main artist alone when a backing band is named ("Tom Petty and the Heartbreakers").
+function searchPatterns(title: string, artist: string): string[] {
+  const t = stripBrackets(title).replace(/\s+/g, ' ').trim() || title;
+  const main = artist.split(/\s+(?:and the|& the|feat\.?|ft\.?|featuring|with)\s+/i)[0].trim();
+  const out = [`${artist} ${t}`.trim()];
+  if (main && main.toLowerCase() !== artist.toLowerCase()) out.push(`${main} ${t}`.trim());
+  return out;
+}
+// END ranking
 
 const cache = new Map<string, { at: number; candidates: Candidate[] }>();
 const TTL = 10 * 60 * 1000;
@@ -70,15 +124,17 @@ Deno.serve(async (req) => {
   const cached = cache.get(key);
   if (cached && Date.now() - cached.at < TTL) return json({ candidates: cached.candidates, source: 'Songsterr' });
 
-  const query = encodeURIComponent(`${artist} ${title}`);
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 12000);
   try {
-    const response = await fetch(`https://www.songsterr.com/api/songs?pattern=${query}&size=20`, {
-      headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: ctl.signal,
-    });
-    if (!response.ok) return json({ candidates: [], source: 'Songsterr', note: `Songsterr search returned ${response.status}; use the search links below instead.` });
-    const rows = await response.json();
+    const answers = await Promise.all(searchPatterns(title, artist).map(async (pattern) => {
+      const response = await fetch(`https://www.songsterr.com/api/songs?pattern=${encodeURIComponent(pattern)}&size=20`, {
+        headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: ctl.signal,
+      });
+      return { status: response.status, rows: response.ok ? await response.json() : [] };
+    }));
+    if (answers.every((a) => a.status !== 200)) return json({ candidates: [], source: 'Songsterr', note: `Songsterr search returned ${answers[0].status}; use the search links below instead.` });
+    const rows = answers.flatMap((a) => (Array.isArray(a.rows) ? a.rows : []));
     const candidates = rankSongs(rows, title, artist, instrument);
     cache.set(key, { at: Date.now(), candidates });
     return json({ candidates, source: 'Songsterr', note: candidates.length ? undefined : 'No close Songsterr tab match with the requested instrument was found.' });

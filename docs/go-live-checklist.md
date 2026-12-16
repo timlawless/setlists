@@ -239,6 +239,17 @@ No SQL or function change this time: upload the new `index.html` only (leave `co
 - [ ] Leave the artist empty and tap Find: it asks for the artist and shows no links.
 - [ ] Direct Songsterr results, Use, and the replace-link question behave exactly as before.
 
+### 24. Direct Songsterr tab pages (needs the function redeployed and real phones)
+- [ ] **Redeploy the function first.** Supabase, Edge Functions, `find-progression-link`: replace the code with the new `sql/find-progression-link.ts` and Deploy. Verify JWT stays OFF. No SQL. Then upload the new `index.html` (leave `config.js` alone); the order does not matter.
+- [ ] Menu, last line reads "Setlist app version: Stage 3, chunk 5f" (or a later chunk).
+- [ ] Open Runnin' Down a Dream by Tom Petty (try the title as "Running Down a Dream" too). Select **Bass line** and tap **Find bass tab link**. The first result reads "Songsterr · Jeff Lynne | Synth Bass tab"; **Open** shows the page `tom-petty-runnin-down-a-dream-bass-tab-s81318` on the bass track. A "(With strings)" version may follow it; live versions and covers should not appear.
+- [ ] Tap **Use**: the bass-line box fills at once and the message says "Bass line link saved."
+- [ ] Select **Guitar chords** and tap **Find chords link**: the first result is "Songsterr · Mike Campbell | Lead Guitar tab"; **Open** shows the guitar page. **Use** saves it in the chords box and leaves the bass link alone.
+- [ ] Try the same with Tom Petty and the Heartbreakers as the artist: the same tab is first.
+- [ ] Try five songs from your real setlists (include one with "&" in the artist, one with a dropped g, one less famous, one that is a cover). For each, note whether the right page is first, in the top four, or missing: this is the real test, and any that go wrong are exactly what to send me (the Songsterr address `https://www.songsterr.com/api/songs?pattern=ARTIST%20TITLE&size=20` shows what Songsterr itself returns).
+- [ ] The four search links are still underneath, plain Google search first.
+- [ ] Sign in as a viewer: direct results show **Open** but no **Use**.
+
 ## C. Before you invite anyone
 - [ ] Keep the previous `index.html` so you can roll back (GitHub keeps every version).
 - [ ] Create the band with your account. Choose its link ending. Add a few songs and a setlist.
