@@ -263,6 +263,12 @@ B24 and B25 describe the earlier Songsterr-only versions; use this section inste
 - [ ] Tavily dashboard: each uncached Find uses 2 of the 1,000 monthly credits. Check the count moves as expected.
 - [ ] The four search links are still underneath, plain Google first; as a viewer you get Open but no Use.
 
+### 27. Songs where no tab page is found (function only)
+- [ ] **Redeploy the function:** Supabase, Edge Functions, `find-progression-link`: replace the code with the new `sql/find-progression-link.ts` and Deploy. Verify JWT stays OFF. Do not upload `index.html` (unchanged) and leave the `TAVILY_API_KEY` secret as it is.
+- [ ] Try three or four songs that returned "No close tab page was found" before. Some may now work (more results are requested).
+- [ ] For each that still fails, send me: the song and artist **exactly as typed in the app**, whether you were on Bass line or Guitar chords, and the **whole grey line** (it now ends with a bracket such as `(Songsterr: 10 pages, 2 tab pages, 2 of the right kind; Ultimate Guitar: … Closest: … (title 50, artist 0))`).
+- [ ] Optional: Supabase, Edge Functions, `find-progression-link`, Logs shows the same account for every Find, including the ones that worked.
+
 ## C. Before you invite anyone
 - [ ] Keep the previous `index.html` so you can roll back (GitHub keeps every version).
 - [ ] Create the band with your account. Choose its link ending. Add a few songs and a setlist.

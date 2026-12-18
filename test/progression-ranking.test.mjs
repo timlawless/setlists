@@ -127,7 +127,7 @@ test('one search per site, in the shape Tavily expects, then everything merged a
     assert.equal(c.init.method, 'POST');
     assert.equal(c.init.headers.Authorization, 'Bearer tvly-test');
     assert.equal(c.init.headers['Content-Type'], 'application/json');
-    assert.deepEqual({ ...c.body, query: undefined, include_domains: undefined }, { query: undefined, search_depth: 'basic', max_results: 10, include_domains: undefined, include_answer: false, include_raw_content: false });
+    assert.deepEqual({ ...c.body, query: undefined, include_domains: undefined }, { query: undefined, search_depth: 'basic', max_results: 20, include_domains: undefined, include_answer: false, include_raw_content: false });
   }
   assert.deepEqual(f.calls.map((c) => c.body.include_domains), [['songsterr.com', 'www.songsterr.com'], ['ultimate-guitar.com', 'tabs.ultimate-guitar.com']]);
   assert.deepEqual(f.calls.map((c) => c.body.query), ["Runnin' Down a Dream Tom Petty bass tab", "Runnin' Down a Dream Tom Petty bass tab"]);
@@ -181,4 +181,27 @@ test('a quotation or ampersand written as an HTML entity in a Songsterr title is
 
 test('Songsterr drum pages are never offered', () => {
   assert.equal(parsePage({ url: 'https://www.songsterr.com/a/wsa/tom-petty-runnin-down-a-dream-drum-tab-s81318', title: "Runnin' Down a Dream Drum Tab by Tom Petty - Songsterr" }), null);
+});
+
+// ---- the "no close tab page" message explains itself
+test('when nothing matches, the message says what was found on each site and which pages came closest', async () => {
+  const r = await lookupTabs(fake(bySite).doFetch, 'k', 'Learning to Fly', 'Tom Petty', 'bass');
+  assert.deepEqual(r.candidates, []);
+  assert.match(r.note, /^No close tab page was found on Songsterr or Ultimate Guitar\. \(Songsterr: 10 pages, 4 tab pages, 4 of the right kind; Ultimate Guitar: 10 pages, 3 tab pages, 3 of the right kind\. Closest: .*\(title 0, artist 50\).*\)$/);
+  assert.match(r.detail, /Closest: (Songsterr|Ultimate Guitar) "[^"]+" by "Tom Petty" \(title 0, artist 50\)/);
+});
+
+test('the message tells a wrong-kind answer from an empty one, and names a site whose search failed', async () => {
+  let r = await lookupTabs(fake(bySite).doFetch, 'k', TYPED, 'Tom Petty', 'guitar');
+  assert.match(r.note, /Ultimate Guitar: 10 pages, 3 tab pages, 0 of the right kind/);
+  assert.ok(!/Closest/.test(r.note), 'no closest page when no page is of the right kind');
+  r = await lookupTabs(fake((b) => (b.include_domains[0] === 'songsterr.com' ? { status: 500 } : { status: 200, results: [] })).doFetch, 'k', TYPED, 'Tom Petty', 'bass');
+  assert.match(r.note, /Songsterr: search failed \(500\); Ultimate Guitar: 0 pages, 0 tab pages, 0 of the right kind\./);
+  assert.equal(r.cacheable, false);
+});
+
+test('a successful answer keeps the same explanation in `detail` (for the function logs) and shows no message', async () => {
+  const r = await lookupTabs(fake(bySite).doFetch, 'k', TYPED, BAND, 'bass');
+  assert.equal(r.note, undefined);
+  assert.match(r.detail, /^Songsterr: 10 pages, 4 tab pages, 4 of the right kind; Ultimate Guitar: 10 pages, 3 tab pages, 3 of the right kind\. Closest: /);
 });

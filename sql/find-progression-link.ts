@@ -119,7 +119,7 @@ function rankPages(results: any[], title: string, artist: string, instrument: st
 
 // ---- asking Tavily: one search per site, in parallel; a failure of one site still lets the other's pages through
 type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{ status: number; ok: boolean; json(): Promise<any> }>;
-type Lookup = { candidates: Candidate[]; note?: string; cacheable: boolean; status: number };
+type Lookup = { candidates: Candidate[]; note?: string; detail: string; cacheable: boolean; status: number };
 const SITES = [
   { name: 'Songsterr', domains: ['songsterr.com', 'www.songsterr.com'] },
   { name: 'Ultimate Guitar', domains: ['ultimate-guitar.com', 'tabs.ultimate-guitar.com'] },
@@ -133,8 +133,8 @@ async function tavilySearch(doFetch: FetchLike, key: string, query: string, doma
   const r = await doFetch('https://api.tavily.com/search', {
     method: 'POST', signal,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-    // basic depth costs 1 credit; include_domains is a hard filter on the sites
-    body: JSON.stringify({ query, search_depth: 'basic', max_results: 10, include_domains: domains, include_answer: false, include_raw_content: false }),
+    // basic depth costs 1 credit whatever the number of results (20 is the most); include_domains is a hard filter on the sites
+    body: JSON.stringify({ query, search_depth: 'basic', max_results: 20, include_domains: domains, include_answer: false, include_raw_content: false }),
   });
   let results: any[] = [];
   if (r.ok) { try { const data = await r.json(); results = Array.isArray(data?.results) ? data.results : []; } catch { results = []; } }
@@ -146,15 +146,33 @@ function failureNote(status: number): string {
   if (status === 429) return 'The tab search service is busy right now (429). Try again in a minute; the search links below still work.';
   return `The tab search service returned ${status}; use the search links below instead.`;
 }
+// A plain-words account of what the searches found, for the grey line when nothing matches and for the function logs:
+// how many pages came back, how many were tab pages, how many of the right kind, and the closest pages with their scores.
+function explain(answers: { site: string; status: number; results: any[] }[], title: string, artist: string, instrument: string): string {
+  const bass = instrument === 'bass', close: { text: string; total: number }[] = [];
+  const parts = answers.map((a) => {
+    if (a.status !== 200) return `${a.site}: search failed (${a.status || 'not reached'})`;
+    const pages = a.results.map(parsePage).filter(Boolean) as Page[];
+    const right = pages.filter((p) => (bass ? p.kind === 'Bass tab' : p.kind !== 'Bass tab'));
+    for (const p of right) {
+      const t = scoreTitle(p.title, title).score, ar = scoreArtist(p.artist, artist);
+      close.push({ total: t + ar, text: `${p.source} "${p.title}" by "${p.artist}" (title ${t}, artist ${ar})` });
+    }
+    return `${a.site}: ${a.results.length} pages, ${pages.length} tab pages, ${right.length} of the right kind`;
+  });
+  const best = close.sort((x, y) => y.total - x.total).slice(0, 2).map((c) => c.text);
+  return `${parts.join('; ')}.${best.length ? ' Closest: ' + best.join('; ') + '.' : ''}`;
+}
 async function lookupTabs(doFetch: FetchLike, key: string, title: string, artist: string, instrument: string, signal?: AbortSignal): Promise<Lookup> {
   const answers = await Promise.all(SITES.map((s) =>
     tavilySearch(doFetch, key, queryFor(s.name, title, artist, instrument), s.domains, signal).catch(() => ({ status: 0, results: [] as any[] }))));
   const failed = answers.filter((a) => a.status !== 200);
-  if (failed.length === answers.length) return { candidates: [], cacheable: false, status: failed[0].status, note: failureNote(failed[0].status) };
+  if (failed.length === answers.length) return { candidates: [], cacheable: false, status: failed[0].status, note: failureNote(failed[0].status), detail: '' };
   const candidates = rankPages(answers.flatMap((a) => (a.status === 200 ? a.results : [])), title, artist, instrument);
+  const detail = explain(answers.map((a, i) => ({ site: SITES[i].name, status: a.status, results: a.results })), title, artist, instrument);
   return {
-    candidates, cacheable: failed.length === 0, status: 200,
-    note: candidates.length ? undefined : 'No close tab page was found on Songsterr or Ultimate Guitar.',
+    candidates, cacheable: failed.length === 0, status: 200, detail,
+    note: candidates.length ? undefined : `No close tab page was found on Songsterr or Ultimate Guitar. (${detail})`,
   };
 }
 // END ranking
@@ -189,7 +207,7 @@ Deno.serve(async (req) => {
   try {
     const result = await lookupTabs(fetch as FetchLike, apiKey, title, artist, instrument, ctl.signal);
     // visible in the Supabase function logs (Edge Functions, find-progression-link, Logs)
-    console.log(`find-progression-link: ${instrument} "${title}" / "${artist}": search service ${result.status}, ${result.candidates.length} result(s)`);
+    console.log(`find-progression-link: ${instrument} "${title}" / "${artist}": search service ${result.status}, ${result.candidates.length} result(s). ${result.detail}`);
     if (result.cacheable) {
       if (cache.size > 300) cache.delete(cache.keys().next().value as string);
       cache.set(key, { at: Date.now(), ttl: result.candidates.length ? TTL_FOUND : TTL_EMPTY, candidates: result.candidates });
