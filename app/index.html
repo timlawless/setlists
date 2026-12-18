@@ -414,7 +414,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 const norm = (u) => { u = (u || '').trim(); return !u ? null : /^https?:\/\//i.test(u) ? u : 'https://' + u; };
 // A modal dialog is drawn above everything outside it, so while one is open the message is placed inside it; when it closes the message goes back to the page.
-const APP_VERSION = 'Stage 3, chunk 5f'; // change this with every upload, so a stale copy on a phone is easy to spot
+const APP_VERSION = 'Stage 3, chunk 5h'; // change this with every upload, so a stale copy on a phone is easy to spot
 const say = (m, kind) => { const t = $('toast'), host = document.querySelector('dialog[open]') || document.body; if (t.parentNode !== host) host.appendChild(t); t.textContent = m; t.classList.toggle('bad', kind === 'bad'); t.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('on'), 3500); };
 $('appVer').textContent = 'Setlist app version: ' + APP_VERSION;
 document.addEventListener('close', (e) => { const g = $('toast'); if (e.target.tagName === 'DIALOG' && e.target.contains(g)) document.body.appendChild(g); }, true);
@@ -1812,7 +1812,7 @@ async function syncViews() { // after opening a band: send waiting choices, then
 }
 window.addEventListener('online', () => flushViews());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flushViews(); });
-// ---- direct Songsterr tab pages via the public search API; search-only alternatives remain open-only.
+// ---- direct tab pages (Songsterr and Ultimate Guitar) found by the find-progression-link function; search-only alternatives remain open-only.
 const tidyTitle = (t) => (t || '').replace(/[([].*?[)\]]/g, ' ').replace(/\s+-\s+.*$/, '').replace(/\s+(feat\.?|ft\.?|featuring)\s+.*$/i, '').replace(/["“”]/g, '').replace(/\s+/g, ' ').trim();
 const tidyArtist = (a) => (a || '').replace(/[([].*?[)\]]/g, ' ').replace(/\s+(feat\.?|ft\.?|featuring|with)\s+.*$/i, '').replace(/["“”]/g, '').replace(/\s+/g, ' ').trim();
 const progSearchLinks = (v, title, artist) => {
@@ -1845,14 +1845,14 @@ async function drawProg(art) {
     const { data, error } = await sb.functions.invoke('find-progression-link', { body: { title, artist, instrument: v } });
     if (error) throw error;
     candidates = (data?.candidates || []).map((c) => ({ ...c, url: cleanLink(c.url) }))
-      .filter((c) => c.url && hostOf(c.url) === 'songsterr.com');
+      .filter((c) => c.url && ['songsterr.com', 'tabs.ultimate-guitar.com'].includes(hostOf(c.url)));
     note = data?.note || '';
   } catch { note = 'Direct tab lookup is unavailable right now; the search links below still work.'; }
   if (!ul.isConnected) return;
-  const direct = candidates.map((c) => `<li><span>${esc(c.artist)} – ${esc(c.title)}<br><small>Songsterr · ${esc(c.trackName || c.track || (v === 'bass' ? 'Bass' : 'Guitar'))} tab</small></span><span><a class="openbtn" href="${esc(c.url)}" target="_blank" rel="noopener">Open</a>${canEdit() ? ` <button type="button" data-a="proguse" data-url="${esc(c.url)}">Use</button>` : ''}</span></li>`);
+  const direct = candidates.map((c) => `<li><span>${esc(c.artist)} – ${esc(c.title)}<br><small>${c.source ? `${esc(c.source)} · ${esc(c.kind || (v === 'bass' ? 'Bass tab' : 'Guitar tab'))}${c.note ? ' · ' + esc(c.note) : ''}` : `Songsterr · ${esc(c.trackName || c.track || (v === 'bass' ? 'Bass' : 'Guitar'))} tab`}</small></span><span><a class="openbtn" href="${esc(c.url)}" target="_blank" rel="noopener">Open</a>${canEdit() ? ` <button type="button" data-a="proguse" data-url="${esc(c.url)}">Use</button>` : ''}</span></li>`);
   const searches = fallback.map((l) => `<li><span>${esc(l.label)}<br><small>${esc(l.note)}</small></span><span><a href="${esc(l.url)}" target="_blank" rel="noopener">Open search</a></span></li>`);
   ul.innerHTML = (note ? `<li><small>${esc(note)}</small></li>` : '') + direct.join('') + searches.join('')
-    + '<li><small>Use is available only for a specific Songsterr tab page. Search links open results but are not saved. Saving a link never copies chords, bass lines or lyrics.</small></li>';
+    + '<li><small>Use is available only for a specific tab page. Search links open results but are not saved. Saving a link never copies chords, bass lines or lyrics.</small></li>';
 }
 async function loadLinks(sid) {
   const ul = document.querySelector(`[data-sid="${sid}"] [data-links]`); if (!ul) return;

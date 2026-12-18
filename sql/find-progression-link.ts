@@ -1,7 +1,11 @@
 // Supabase Edge Function: find-progression-link
-// Returns direct Songsterr tab pages (the guitar page, or the bass page which opens on the bass track). It does not fetch or return tab notation.
-// Songsterr's keyless JSON search endpoint is unofficial; keep requests small and handle outages gracefully.
-// Deploy as find-progression-link with Verify JWT OFF; this function validates the signed-in user itself.
+// Finds the actual tab pages for a song on Songsterr and Ultimate Guitar, for the Guitar chords and Bass line boxes in Song Details.
+// It asks the Tavily web-search API (a keyed service with a free monthly allowance) for pages on those two sites, keeps only addresses
+// that really are a tab, chords or bass page, scores them against the typed title and artist, and returns a short list. It never
+// fetches the pages themselves and never returns tab notation or lyrics. Songsterr's own search API is not used: it refuses requests
+// from Supabase (429, then 403).
+// Needs the secret TAVILY_API_KEY (Supabase, Edge Functions, Secrets). Deploy as find-progression-link with Verify JWT OFF;
+// this function validates the signed-in user itself.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const cors = {
@@ -11,13 +15,19 @@ const cors = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
-// BEGIN ranking (no Deno and no imports: test/progression-ranking.test.mjs loads this exact block and drives it with fake answers)
-type Candidate = { id: string; title: string; artist: string; url: string; track: string; trackName: string; views: number };
+
+// BEGIN ranking (no Deno and no imports: test/progression-ranking.test.mjs loads this exact block and drives it with recorded answers)
+type Candidate = { id: string; source: string; kind: string; track: string; title: string; artist: string; url: string; note: string; views: number };
+type Page = { source: string; kind: string; title: string; artist: string; url: string; id: string; version: number; views: number };
 
 const base = (v: unknown): string =>
   String(v ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
 const norm = (v: unknown): string => base(v).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 const slug = (v: unknown): string => norm(v).replace(/\s+/g, '-').replace(/^-|-$/g, '');
+const decode = (v: unknown): string =>
+  String(v ?? '').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+const unslug = (s: string): string => s.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+const titleCase = (s: string): string => s.replace(/\b[a-z]/g, (c) => c.toUpperCase());
 // Words are compared loosely so spelling differences do not hide the right song: "&" is "and", apostrophes disappear,
 // and a dropped final g is the same word (runnin' and running both become runnin).
 const words = (v: unknown): string[] =>
@@ -52,90 +62,100 @@ function scoreArtist(actual: string, wanted: string): number {
   const mine = parts(wanted);
   return parts(actual).some((p) => mine.includes(p)) ? 30 : 0;
 }
-const trackViews = (t: any): number => Math.max(0, Number(t?.views) || 0);
-const isInstrument = (track: any, instrument: string): boolean => {
-  const inst = base(track?.instrument);
-  return instrument === 'bass' ? inst.includes('bass') || String(track?.hash ?? '').startsWith('bass_') : inst.includes('guitar') && !inst.includes('bass');
-};
-// Songsterr says which track is the popular one for each instrument; if that is not a real guitar or bass track, take the most viewed one.
-function pickTrack(song: any, instrument: string): any {
-  const tracks: any[] = Array.isArray(song?.tracks) ? song.tracks : [];
-  const idx = tracks.map((t, i) => (isInstrument(t, instrument) ? i : -1)).filter((i) => i >= 0);
-  if (!idx.length) return null;
-  const popular = Number(instrument === 'bass' ? song?.popularTrackBass : song?.popularTrackGuitar);
-  const pick = idx.includes(popular) ? popular : idx.reduce((best, i) => (trackViews(tracks[i]) > trackViews(tracks[best]) ? i : best), idx[0]);
-  return tracks[pick];
+// "Tom Petty and the Heartbreakers" is searched as "Tom Petty": pages are filed under either name.
+const mainArtist = (artist: string): string => artist.split(/\s+(?:and the|& the|feat\.?|ft\.?|featuring|with)\s+/i)[0].trim() || artist;
+
+// Which kind of page an address is. Only real tab, chords and bass pages are kept; search pages, artist pages,
+// forum threads, paid sheet music and other sites are not tab pages and never pass.
+function parsePage(r: any): Page | null {
+  const url = String(r?.url ?? '').split(/[?#]/)[0];
+  const text = decode(`${r?.title ?? ''} ${r?.content ?? ''}`);
+  let m = /^https:\/\/www\.songsterr\.com\/a\/wsa\/([a-z0-9-]+?)-(bass-tab|drum-tab|tab)-s(\d+)$/.exec(url);
+  if (m) {
+    if (m[2] === 'drum-tab') return null;
+    const t = /^(.*?)\s+(?:Bass\s+)?Tab by /i.exec(decode(r?.title));
+    const songTitle = t ? t[1].trim() : '';
+    if (!songTitle) return null;
+    const titleSlug = slug(songTitle);
+    // the address is artist-title: the artist is what is left once the title (from the page title) is taken off the end
+    if (!m[1].endsWith('-' + titleSlug)) return null;
+    const artist = unslug(m[1].slice(0, -(titleSlug.length + 1)));
+    return { source: 'Songsterr', kind: m[2] === 'bass-tab' ? 'Bass tab' : 'Guitar tab', title: songTitle, artist: titleCase(artist), url, id: `songsterr:${m[3]}`, version: 1, views: 0 };
+  }
+  m = /^https:\/\/tabs\.ultimate-guitar\.com\/tab\/([a-z0-9_-]+)\/([a-z0-9-]+)-(chords|tabs|bass)-(\d+)$/.exec(url);
+  if (m) {
+    const ver = /\(ver (\d+)\)/i.exec(text), views = /([\d,]{1,12})\s+views/i.exec(text);
+    return {
+      source: 'Ultimate Guitar', kind: m[3] === 'bass' ? 'Bass tab' : m[3] === 'tabs' ? 'Guitar tab' : 'Chords',
+      title: titleCase(unslug(m[2])), artist: titleCase(unslug(m[1])), url, id: `ug:${m[4]}`,
+      version: ver ? Number(ver[1]) : 1, views: views ? Number(views[1].replace(/,/g, '')) : 0,
+    };
+  }
+  return null;
 }
 
-function rankSongs(rows: any[], title: string, artist: string, instrument: string): Candidate[] {
+// Scores every page in the search answers and returns at most four: the best two from each site, taking turns (Songsterr first).
+function rankPages(results: any[], title: string, artist: string, instrument: string): Candidate[] {
+  const bass = instrument === 'bass', typed = decode(title).replace(/\u2019/g, "'").trim();
   const seen = new Set<string>();
-  const scored = (Array.isArray(rows) ? rows : []).map((song) => {
-    const songTitle = String(song?.title ?? ''), songArtist = String(song?.artist ?? '');
-    const id = String(song?.songId ?? song?.id ?? '');
-    const track = song?.isJunk === true ? null : pickTrack(song, instrument);
-    const t = scoreTitle(songTitle, title), a = scoreArtist(songArtist, artist);
-    const score = t.score + a - (t.variant ? 20 : 0);
-    const views = trackViews(track);
-    return { songTitle, songArtist, id, track, views, titleScore: t.score, artistScore: a, score, rank: score + 3 * Math.log10(views + 1) };
-  }).filter((x) => x.id && x.track && x.titleScore >= 20 && x.artistScore >= 30 && x.score >= 60)
-    .sort((a, b) => b.rank - a.rank)
-    .filter((x) => (seen.has(x.id) ? false : (seen.add(x.id), true)));
-  // Songsterr also holds many near-empty uploads of the same song: when a clearly popular tab exists, leave those out.
-  const best = scored.reduce((m, x) => Math.max(m, x.views), 0);
-  return scored.filter((x) => best < 100 || x.views * 200 >= best).slice(0, 4).map((x) => ({
-    id: `songsterr:${x.id}`, title: x.songTitle, artist: x.songArtist,
-    track: String(x.track?.instrument ?? (instrument === 'bass' ? 'Bass' : 'Guitar')),
-    trackName: String(x.track?.name ?? ''), views: x.views,
-    // the bass page has its own address, and it opens on the bass track
-    url: `https://www.songsterr.com/a/wsa/${slug(x.songArtist)}-${slug(x.songTitle)}-${instrument === 'bass' ? 'bass-tab' : 'tab'}-s${x.id}`,
+  const scored = (Array.isArray(results) ? results : []).map((r, order) => ({ p: parsePage(r), order }))
+    .filter((x) => x.p && (bass ? x.p.kind === 'Bass tab' : x.p.kind !== 'Bass tab'))
+    .map((x) => {
+      const p = x.p as Page, t = scoreTitle(p.title, title), a = scoreArtist(p.artist, artist);
+      return { ...p, order: x.order, titleScore: t.score, artistScore: a, score: t.score + a - (t.variant ? 20 : 0), exact: p.title === typed, kindRank: p.kind === 'Chords' ? 0 : 1 };
+    })
+    .filter((x) => x.titleScore >= 20 && x.artistScore >= 30 && x.score >= 60)
+    // best match first; for guitar, chords before a tab; the original version before "(ver 2)"; the more viewed; the typed spelling; then the search service's own order
+    .sort((a, b) => b.score - a.score || a.kindRank - b.kindRank || a.version - b.version || b.views - a.views || Number(b.exact) - Number(a.exact) || a.order - b.order)
+    .filter((x) => (seen.has(x.url) ? false : (seen.add(x.url), true)));
+  const best = (source: string) => scored.filter((x) => x.source === source).slice(0, 2);
+  const s = best('Songsterr'), u = best('Ultimate Guitar'), picked = [];
+  for (let i = 0; i < 2; i++) { if (s[i]) picked.push(s[i]); if (u[i]) picked.push(u[i]); }
+  return picked.map((x) => ({
+    id: x.id, source: x.source, kind: x.kind, track: x.kind, title: x.title, artist: x.artist, url: x.url, views: x.views,
+    note: [x.version > 1 ? `ver ${x.version}` : '', x.views ? `${x.views.toLocaleString('en-US')} views` : ''].filter(Boolean).join(' · '),
   }));
 }
 
-// One or two Songsterr searches: the artist as typed, and the main artist alone when a backing band is named ("Tom Petty and the Heartbreakers").
-function searchPatterns(title: string, artist: string): string[] {
-  const t = stripBrackets(title).replace(/\s+/g, ' ').trim() || title;
-  const main = artist.split(/\s+(?:and the|& the|feat\.?|ft\.?|featuring|with)\s+/i)[0].trim();
-  const out = [`${artist} ${t}`.trim()];
-  if (main && main.toLowerCase() !== artist.toLowerCase()) out.push(`${main} ${t}`.trim());
-  return out;
-}
-// ---- asking Songsterr: one search, a single retry when it says "too many requests", the second search only when needed
-const UA = 'Mozilla/5.0 (compatible; SetlistApp/1.0; +https://timlawless.github.io/setlists/)';
-type FetchLike = (url: string, init: { headers: Record<string, string>; signal?: AbortSignal }) => Promise<{ status: number; ok: boolean; headers: { get(name: string): string | null }; json(): Promise<any> }>;
+// ---- asking Tavily: one search per site, in parallel; a failure of one site still lets the other's pages through
+type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{ status: number; ok: boolean; json(): Promise<any> }>;
 type Lookup = { candidates: Candidate[]; note?: string; cacheable: boolean; status: number };
-
-async function songsterrSearch(doFetch: FetchLike, sleep: (ms: number) => Promise<void>, pattern: string, signal?: AbortSignal): Promise<{ status: number; rows: any[] }> {
-  const url = `https://www.songsterr.com/api/songs?pattern=${encodeURIComponent(pattern)}&size=20`;
-  for (let attempt = 0; ; attempt++) {
-    const r = await doFetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal });
-    if (r.status === 429 && attempt === 0) { // wait as long as Songsterr asks, but never more than 3 seconds, then try once more
-      const asked = Number(r.headers.get('retry-after'));
-      await sleep(Math.min(3000, Number.isFinite(asked) && asked > 0 ? asked * 1000 : 1500));
-      continue;
-    }
-    let rows: any[] = [];
-    if (r.ok) { try { const data = await r.json(); rows = Array.isArray(data) ? data : []; } catch { rows = []; } }
-    return { status: r.status, rows };
-  }
+const SITES = [
+  { name: 'Songsterr', domains: ['songsterr.com', 'www.songsterr.com'] },
+  { name: 'Ultimate Guitar', domains: ['ultimate-guitar.com', 'tabs.ultimate-guitar.com'] },
+];
+function queryFor(site: string, title: string, artist: string, instrument: string): string {
+  const t = stripBrackets(title).replace(/\s+/g, ' ').trim() || title, a = mainArtist(artist);
+  if (instrument === 'bass') return `${t} ${a} bass tab`;
+  return site === 'Ultimate Guitar' ? `${t} ${a} chords` : `${t} ${a} guitar tab`;
 }
-
-async function lookupSongsterr(doFetch: FetchLike, sleep: (ms: number) => Promise<void>, title: string, artist: string, instrument: string, signal?: AbortSignal): Promise<Lookup> {
-  const patterns = searchPatterns(title, artist);
-  const first = await songsterrSearch(doFetch, sleep, patterns[0], signal);
-  if (first.status !== 200) { // a failed answer is never kept, and the second search is not sent on top of it
-    return {
-      candidates: [], cacheable: false, status: first.status,
-      note: first.status === 429 ? 'Songsterr is limiting requests right now (429). Try again in a minute; the search links below still work.' : `Songsterr search returned ${first.status}; use the search links below instead.`,
-    };
-  }
-  let rows = first.rows;
-  let candidates = rankSongs(rows, title, artist, instrument);
-  // the second search (main artist alone) is only worth asking for when the first found no clearly popular tab
-  if (patterns[1] && !candidates.some((c) => c.views >= 1000)) {
-    const second = await songsterrSearch(doFetch, sleep, patterns[1], signal);
-    if (second.status === 200) { rows = rows.concat(second.rows); candidates = rankSongs(rows, title, artist, instrument); }
-  }
-  return { candidates, cacheable: true, status: 200, note: candidates.length ? undefined : 'No close Songsterr tab match with the requested instrument was found.' };
+async function tavilySearch(doFetch: FetchLike, key: string, query: string, domains: string[], signal?: AbortSignal): Promise<{ status: number; results: any[] }> {
+  const r = await doFetch('https://api.tavily.com/search', {
+    method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    // basic depth costs 1 credit; include_domains is a hard filter on the sites
+    body: JSON.stringify({ query, search_depth: 'basic', max_results: 10, include_domains: domains, include_answer: false, include_raw_content: false }),
+  });
+  let results: any[] = [];
+  if (r.ok) { try { const data = await r.json(); results = Array.isArray(data?.results) ? data.results : []; } catch { results = []; } }
+  return { status: r.status, results };
+}
+function failureNote(status: number): string {
+  if (!status) return 'The tab search service could not be reached; the search links below still work.';
+  if (status === 401 || status === 403) return `The tab search service did not accept the key (${status}). Check the TAVILY_API_KEY secret. The search links below still work.`;
+  if (status === 429) return 'The tab search service is busy right now (429). Try again in a minute; the search links below still work.';
+  return `The tab search service returned ${status}; use the search links below instead.`;
+}
+async function lookupTabs(doFetch: FetchLike, key: string, title: string, artist: string, instrument: string, signal?: AbortSignal): Promise<Lookup> {
+  const answers = await Promise.all(SITES.map((s) =>
+    tavilySearch(doFetch, key, queryFor(s.name, title, artist, instrument), s.domains, signal).catch(() => ({ status: 0, results: [] as any[] }))));
+  const failed = answers.filter((a) => a.status !== 200);
+  if (failed.length === answers.length) return { candidates: [], cacheable: false, status: failed[0].status, note: failureNote(failed[0].status) };
+  const candidates = rankPages(answers.flatMap((a) => (a.status === 200 ? a.results : [])), title, artist, instrument);
+  return {
+    candidates, cacheable: failed.length === 0, status: 200,
+    note: candidates.length ? undefined : 'No close tab page was found on Songsterr or Ultimate Guitar.',
+  };
 }
 // END ranking
 
@@ -157,22 +177,25 @@ Deno.serve(async (req) => {
   const instrument = body.instrument === 'bass' ? 'bass' : 'guitar';
   if (!title || !artist) return json({ candidates: [], note: 'A song title and artist are needed.' });
 
+  const apiKey = Deno.env.get('TAVILY_API_KEY');
+  if (!apiKey) return json({ candidates: [], source: 'Tavily', note: 'The tab search is not set up yet (the TAVILY_API_KEY secret is missing). The search links below still work.' });
+
   const key = `${instrument}|${title}|${artist}`.toLowerCase();
   const cached = cache.get(key);
-  if (cached && Date.now() - cached.at < cached.ttl) return json({ candidates: cached.candidates, source: 'Songsterr' });
+  if (cached && Date.now() - cached.at < cached.ttl) return json({ candidates: cached.candidates, source: 'Tavily' });
 
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 20000);
+  const timer = setTimeout(() => ctl.abort(), 15000);
   try {
-    const result = await lookupSongsterr(fetch as FetchLike, (ms) => new Promise((resolve) => setTimeout(resolve, ms)), title, artist, instrument, ctl.signal);
+    const result = await lookupTabs(fetch as FetchLike, apiKey, title, artist, instrument, ctl.signal);
     // visible in the Supabase function logs (Edge Functions, find-progression-link, Logs)
-    console.log(`find-progression-link: ${instrument} "${title}" / "${artist}": Songsterr ${result.status}, ${result.candidates.length} result(s)`);
+    console.log(`find-progression-link: ${instrument} "${title}" / "${artist}": search service ${result.status}, ${result.candidates.length} result(s)`);
     if (result.cacheable) {
       if (cache.size > 300) cache.delete(cache.keys().next().value as string);
       cache.set(key, { at: Date.now(), ttl: result.candidates.length ? TTL_FOUND : TTL_EMPTY, candidates: result.candidates });
     }
-    return json({ candidates: result.candidates, source: 'Songsterr', note: result.note });
+    return json({ candidates: result.candidates, source: 'Tavily', note: result.note });
   } catch (error) {
-    return json({ candidates: [], source: 'Songsterr', note: (error as Error).name === 'AbortError' ? 'Songsterr took too long to answer.' : 'Songsterr is temporarily unavailable.' });
+    return json({ candidates: [], source: 'Tavily', note: (error as Error).name === 'AbortError' ? 'The tab search took too long to answer.' : 'The tab search is temporarily unavailable.' });
   } finally { clearTimeout(timer); }
 });

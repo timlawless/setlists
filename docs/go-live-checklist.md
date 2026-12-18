@@ -250,6 +250,19 @@ No SQL or function change this time: upload the new `index.html` only (leave `co
 - [ ] The four search links are still underneath, plain Google search first.
 - [ ] Sign in as a viewer: direct results show **Open** but no **Use**.
 
+### 26. Tab pages from Songsterr and Ultimate Guitar (needs the secret, the function and the page)
+B24 and B25 describe the earlier Songsterr-only versions; use this section instead.
+- [ ] **Add the secret.** Tavily dashboard: copy your API key (it starts `tvly-`; never paste it into a chat, the repository or `config.js`). Supabase, Edge Functions, **Secrets**: add a secret named `TAVILY_API_KEY` with that value and save.
+- [ ] **Redeploy the function.** Supabase, Edge Functions, `find-progression-link`: replace the code with the new `sql/find-progression-link.ts` and Deploy. Verify JWT stays OFF. No SQL.
+- [ ] **Upload the page:** `app/index.html` (leave `config.js` alone). Open the app in a private window. Menu, last line reads "Setlist app version: Stage 3, chunk 5h" (or a later chunk).
+- [ ] Runnin' Down a Dream by Tom Petty: select **Bass line**, tap **Find bass tab link** (it takes a few seconds). Up to four results, each with Open and Use: a Songsterr bass page (`…-bass-tab-s81318` should be among them, and a "(With strings)" page may sit next to it) and Ultimate Guitar bass tabs (the original before "ver 2", with a view count). Live versions should not appear when studio tabs exist. **Open** shows each page.
+- [ ] **Use** on a Songsterr result and then on an Ultimate Guitar result: each saves at once with "Bass line link saved."; the second asks before replacing.
+- [ ] Select **Guitar chords** and tap **Find chords link**: Ultimate Guitar chords first, then a tab, with Songsterr guitar tabs among them; **Use** saves into the chords box and leaves the bass link alone.
+- [ ] Try five songs from your real setlists (include one with "&" in the artist, one with a dropped g, one less famous, one cover). For each note whether the right page is first, in the top four, or missing. Anything wrong is what I need to tune the next version.
+- [ ] If the grey line says the key was not accepted (401 or 403), the secret is wrong or missing; if it says busy (429), wait a minute. Supabase, Edge Functions, `find-progression-link`, Logs: each Find leaves a line with the instrument, title, artist, the search service's status and the number of results.
+- [ ] Tavily dashboard: each uncached Find uses 2 of the 1,000 monthly credits. Check the count moves as expected.
+- [ ] The four search links are still underneath, plain Google first; as a viewer you get Open but no Use.
+
 ## C. Before you invite anyone
 - [ ] Keep the previous `index.html` so you can roll back (GitHub keeps every version).
 - [ ] Create the band with your account. Choose its link ending. Add a few songs and a setlist.
