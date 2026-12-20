@@ -150,21 +150,28 @@ body.dual .chev{display:none}
 body.dual .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
 textarea.grow{resize:none;overflow:hidden}
 
-/* Song Details: one shared control and spacing system for list and split-pane views. */
-.detail-ui label{margin-top:10px;font-size:13px}
+/* Song Details component */
+.detail-ui{
+  --detail-control-font-size:14px;
+  --detail-control-padding:7px 10px;
+  --detail-control-radius:7px;
+  --detail-gap:8px;
+}
+.detail-ui label{margin-top:10px}
 .detail-ui input,.detail-ui select,.detail-ui textarea{padding:clamp(6px,0.7vw,9px)}
-.detail-ui button{font-size:14px;line-height:1.2;border-radius:7px;padding:7px 10px}
-.detail-ui .fieldhead{display:flex;align-items:center;gap:8px;min-height:0;margin:0 0 4px}.detail-ui .fieldhead:has(.openbtn){min-height:30px}
+.detail-ui button{font-size:var(--detail-control-font-size);line-height:1.2;border-radius:var(--detail-control-radius);padding:var(--detail-control-padding)}
+.detail-ui .fieldhead{display:flex;align-items:center;gap:var(--detail-gap);min-height:0;margin:0 0 4px}.detail-ui .fieldhead:has(.openbtn){min-height:30px}
 .detail-ui .fieldhead .openbtn{height:26px;min-height:26px;margin:0;padding:2px 8px;line-height:1}
-.detail-ui .fieldactions{display:inline-flex;align-items:center;gap:8px}
+.detail-ui .fieldactions{display:inline-flex;align-items:center;gap:var(--detail-gap)}
 .detail-ui .fieldactions .openbtn{height:26px;min-height:26px;margin:0;padding:2px 8px;line-height:1}
 .detail-ui .fieldactions .linkbtn{height:30px;min-height:30px;margin:0;padding:4px 4px;line-height:1}
-.detail-ui .btns{gap:8px;margin-top:8px}
+.detail-ui .btns{gap:var(--detail-gap);margin-top:8px}
 .detail-ui .btns>*{flex:0 1 auto}
 .detail-ui .songtools{gap:5px;margin-top:6px;justify-content:flex-start}
 .detail-ui .songtools>*{padding:4px 7px;min-height:34px;font-size:12px;color:var(--mute);background:transparent}
 .detail-ui ul[data-links] li{padding:3px 0;gap:6px;align-items:center}
-.detail-ui .progbar{margin-top:8px}
+
+/* Touch-specific component overrides */
 @media (pointer:coarse){.detail-ui .fieldhead:has(.openbtn){min-height:44px}.detail-ui .fieldhead .openbtn,.detail-ui .fieldactions .openbtn,.detail-ui .fieldactions .linkbtn{height:44px;min-height:44px}}
 .progbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .seg{display:flex;flex:1 1 180px;min-width:0}.seg button{flex:1;border-radius:0;white-space:nowrap}.detail-ui .seg button{padding-left:6px;padding-right:6px}
