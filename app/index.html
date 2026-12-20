@@ -156,15 +156,20 @@ textarea.grow{resize:none;overflow:hidden}
   --detail-control-padding:7px 10px;
   --detail-control-radius:7px;
   --detail-gap:8px;
+  --detail-secondary-bg:color-mix(in srgb,var(--accent) 9%,var(--card));
+  --detail-secondary-border:color-mix(in srgb,var(--accent) 36%,var(--line));
+  --detail-secondary-hover:color-mix(in srgb,var(--accent) 15%,var(--card));
 }
-.detail-ui label{margin-top:10px}
-.detail-ui input,.detail-ui select,.detail-ui textarea{padding:clamp(6px,0.7vw,9px)}
+.detail-ui label{margin-top:8px}
+.detail-ui input,.detail-ui select,.detail-ui textarea{padding:clamp(6px,0.7vw,9px);border-radius:var(--detail-control-radius)}
 .detail-ui button{font-size:var(--detail-control-font-size);line-height:1.2;border-radius:var(--detail-control-radius);padding:var(--detail-control-padding)}
 .detail-ui .fieldhead{display:flex;align-items:center;gap:var(--detail-gap);min-height:0;margin:0 0 4px}.detail-ui .fieldhead:has(.openbtn){min-height:30px}
 .detail-ui .fieldhead .openbtn{height:26px;min-height:26px;margin:0;padding:2px 8px;line-height:1}
 .detail-ui .fieldactions{display:inline-flex;align-items:center;gap:var(--detail-gap)}
 .detail-ui .fieldactions .openbtn{height:26px;min-height:26px;margin:0;padding:2px 8px;line-height:1}
 .detail-ui .fieldactions .linkbtn{height:30px;min-height:30px;margin:0;padding:4px 4px;line-height:1}
+.detail-ui :is(button[data-a="lookup"],.progbar>button,.btns:not(.songtools)>button,ul[data-lookup] button,ul[data-prog-links] button,ul[data-lyr] button,ul[data-listen] button){color:var(--ink);background:var(--detail-secondary-bg);border-color:var(--detail-secondary-border)}
+.detail-ui :is(button[data-a="lookup"],.progbar>button,.btns:not(.songtools)>button,ul[data-lookup] button,ul[data-prog-links] button,ul[data-lyr] button,ul[data-listen] button):hover:not(:disabled){background:var(--detail-secondary-hover)}
 .detail-ui .btns{gap:var(--detail-gap);margin-top:8px}
 .detail-ui .btns>*{flex:0 1 auto}
 .detail-ui .songtools{gap:5px;margin-top:6px;justify-content:flex-start}
