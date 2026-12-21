@@ -8,8 +8,8 @@ import { stripTypeScriptTypes } from 'node:module';
 const src = readFileSync(new URL('../sql/find-progression-link.ts', import.meta.url), 'utf8');
 const a = src.indexOf('// BEGIN ranking'), b = src.indexOf('// END ranking');
 assert.ok(a > -1 && b > a, 'the block markers must be in sql/find-progression-link.ts');
-const js = stripTypeScriptTypes(src.slice(a, b) + '\nexport { pageFromUrl, judge, unwrap, fromBody, resolveDucky, lookupTabs, queryFor, mainArtist, scoreArtist, scoreTitle, words };\n');
-const { pageFromUrl, judge, unwrap, fromBody, resolveDucky, lookupTabs, queryFor, mainArtist, scoreArtist, scoreTitle, words } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
+const js = stripTypeScriptTypes(src.slice(a, b) + '\nexport { pageFromUrl, judge, sameWord, unwrap, fromBody, resolveDucky, lookupTabs, queryFor, mainArtist, scoreArtist, scoreTitle, words };\n');
+const { pageFromUrl, judge, sameWord, unwrap, fromBody, resolveDucky, lookupTabs, queryFor, mainArtist, scoreArtist, scoreTitle, words } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
 
 // Real addresses: the Songsterr bass page Tim linked and the pages DuckDuckGo's "ducky" link took him to, or that Tavily returned for him.
 const SS_BASS = 'https://www.songsterr.com/a/wsa/tom-petty-runnin-down-a-dream-bass-tab-s81318';
@@ -186,4 +186,36 @@ test('a site\'s search that lands on the other site\'s page is not counted twice
   const r = await lookupTabs(fakeDdg(bySite({ 'songsterr.com': redirect(UG_BASS), 'tabs.ultimate-guitar.com': redirect(UG_BASS) })).doFetch, TYPED, 'Tom Petty', 'bass');
   assert.deepEqual(r.candidates.map((x) => x.id), ['ug:94700']);
   assert.match(r.detail, /Songsterr: top result was not a tab page/);
+});
+
+test('a small typing slip does not hide the right page: Black Crows finds The Black Crowes', () => {
+  assert.equal(scoreArtist('The Black Crowes', 'The Black Crows'), 50);
+  assert.equal(scoreArtist('Black Crowes', 'The Black Crows'), 50);
+  for (const url of [UG_CHORDS, 'https://www.songsterr.com/a/wsa/the-black-crowes-hard-to-handle-tab-s5']) {
+    for (const [t, ar] of [['Hard to Handle', 'The Black Crows'], ['Hard to Handel', 'Black Crowes'], ['hard to handle', 'black crows']]) {
+      const v = judge(pageFromUrl(url), t, ar); assert.ok(v.ok, `${url} / ${t} / ${ar}: ${v.why} (title ${v.titleScore}, artist ${v.artistScore})`);
+    }
+  }
+  assert.equal(scoreArtist('Tom Petty and the Heartbreakers', 'Tom Petty and the Heartbreaker'), 50);
+  assert.equal(scoreTitle('Dream Weaver', 'Dream Wevaer').score, 50, 'two neighbouring letters swapped');
+});
+
+test('short words, other artists and different songs are still told apart', () => {
+  for (const [x, y] of [['night', 'light'], ['sally', 'sadly'], ['bigger', 'digger'], ['love', 'loves'], ['1996', '1997'], ['dream', 'drain'], ['from', 'form'], ['stop', 'spot'], ['night', 'ngiht'], ['crowes', 'crows'.slice(0, 4)]]) assert.equal(sameWord(x, y), false, `${x} / ${y}`);
+  for (const [x, y] of [['crowes', 'crows'], ['dreams', 'dream'], ['handle', 'handel'], ['daniels', 'danielz']]) assert.equal(sameWord(x, y), true, `${x} / ${y}`);
+  assert.equal(scoreArtist('Black Crowes', 'Black Keys'), 0);
+  assert.equal(scoreTitle('Night Moves', 'Light Moves').score, 0);
+  assert.equal(scoreTitle('Love', 'Loves').score, 0);
+  assert.equal(judge(pageFromUrl(UG_CHORDS), 'Hard to Handle', 'The Black Keys').ok, false);
+  assert.equal(judge(pageFromUrl(UG_CHORDS), 'Hard to Hold', 'The Black Crows').ok, false);
+});
+
+test('a slip in one of several named artists still finds the shared artist', () => {
+  assert.equal(scoreArtist('Simon & Garfunkel', 'Garfunkle'), 30);
+  assert.equal(scoreArtist('Simon & Garfunkel', 'Garfield'), 0);
+});
+
+test('a slip in a longer artist name still counts as "starts with"', () => {
+  assert.equal(scoreArtist('Tom Pettty and the Heartbreakers', 'Tom Petty'), 40);
+  assert.equal(scoreArtist('Tom Petty and the Heartbreakers', 'Tom Pettty'), 40);
 });

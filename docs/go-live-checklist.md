@@ -279,6 +279,12 @@ B24 and B25 describe the earlier Songsterr-only versions; use this section inste
 - [ ] Try five songs from your real setlists (include one with "&" in the artist, one with a dropped g, one less famous, one cover). For each note whether the page is right, wrong or missing; a grey line starting "No close tab page was found" lists what DuckDuckGo returned and why it was rejected: send me those.
 - [ ] Viewers get Open but no Use. The four search links are still underneath, plain Google first.
 
+### 29. Typing slips in the artist or title (function only)
+- [ ] **Redeploy the function:** Supabase, Edge Functions, `find-progression-link`: replace the code with the new `sql/find-progression-link.ts` and Deploy. Verify JWT stays OFF. Do not upload `index.html` (unchanged).
+- [ ] Hard to Handle with the artist typed "The Black Crows" (or "Black Crowes"): **Guitar chords** gives an Ultimate Guitar chords page and a Songsterr guitar tab, each with Open and Use.
+- [ ] Try the artist "The Black Keys" with the same title: it should still be refused with a grey line saying the top result was a different artist.
+- [ ] Try two or three other songs where you suspect a spelling slip in your setlist. A grey line starting "No close tab page was found" lists what DuckDuckGo returned and why it was refused: send me any that look wrong.
+
 ## C. Before you invite anyone
 - [ ] Keep the previous `index.html` so you can roll back (GitHub keeps every version).
 - [ ] Create the band with your account. Choose its link ending. Add a few songs and a setlist.
