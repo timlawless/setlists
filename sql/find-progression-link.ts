@@ -31,8 +31,26 @@ const titleCase = (s: string): string => s.replace(/\b[a-z]/g, (c) => c.toUpperC
 const words = (v: unknown): string[] =>
   base(v).replace(/&/g, ' and ').replace(/['\u2019`]/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
     .map((w) => (w.length > 5 && w.endsWith('ing') ? w.slice(0, -1) : w));
-const sameWords = (a: string[], b: string[]): boolean => a.length === b.length && a.every((w, i) => w === b[i]);
-const startsWithWords = (long: string[], short: string[]): boolean => short.length > 0 && short.length <= long.length && short.every((w, i) => long[i] === w);
+// Two words are the same word when they are equal, or a likely typing slip apart: one letter missing or extra (words of 5 or more
+// letters), two neighbouring letters swapped (6 or more) or one letter different (7 or more). Short words must match exactly, so
+// night and light, or bigger and digger, stay different words.
+function sameWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  if (a.length === b.length) {
+    if (a.length < 6) return false;
+    const diff: number[] = [];
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diff.push(i);
+    if (diff.length === 1) return a.length >= 7;
+    return diff.length === 2 && diff[1] === diff[0] + 1 && a[diff[0]] === b[diff[1]] && a[diff[1]] === b[diff[0]];
+  }
+  const [s, l] = a.length < b.length ? [a, b] : [b, a];
+  if (s.length < 5) return false;
+  for (let i = 0; i < l.length; i++) if (l.slice(0, i) + l.slice(i + 1) === s) return true;
+  return false;
+}
+const sameWords = (a: string[], b: string[]): boolean => a.length === b.length && a.every((w, i) => sameWord(w, b[i]));
+const startsWithWords = (long: string[], short: string[]): boolean => short.length > 0 && short.length <= long.length && short.every((w, i) => sameWord(long[i], w));
 const stripBrackets = (v: string): string => v.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\s[-\u2013]\s.*$/, ' ');
 const VARIANT = /\b(live|acoustic|cover|karaoke|tribute|remix|demo|instrumental|unplugged|rehearsal|version|lesson|backing|strings|session|medley)\b/;
 
@@ -58,7 +76,7 @@ function scoreArtist(actual: string, wanted: string): number {
   if (startsWithWords(aw, ww) || startsWithWords(ww, aw)) return 40;
   const parts = (v: string) => String(v).split(/\s*(?:,|\/|\band\b|&)\s*/i).map((x) => artistWords(x).join(' ')).filter(Boolean);
   const mine = parts(wanted);
-  return parts(actual).some((p) => mine.includes(p)) ? 30 : 0;
+  return parts(actual).some((p) => mine.some((m) => sameWords(p.split(' '), m.split(' ')))) ? 30 : 0;
 }
 // "Tom Petty and the Heartbreakers" is searched as "Tom Petty": pages are filed under either name.
 const mainArtist = (artist: string): string => artist.split(/\s+(?:and the|& the|feat\.?|ft\.?|featuring|with)\s+/i)[0].trim() || artist;
