@@ -414,7 +414,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 const norm = (u) => { u = (u || '').trim(); return !u ? null : /^https?:\/\//i.test(u) ? u : 'https://' + u; };
 // A modal dialog is drawn above everything outside it, so while one is open the message is placed inside it; when it closes the message goes back to the page.
-const APP_VERSION = 'Stage 3, chunk 5h'; // change this with every upload, so a stale copy on a phone is easy to spot
+const APP_VERSION = 'Stage 3, chunk 5j'; // change this with every upload, so a stale copy on a phone is easy to spot
 const say = (m, kind) => { const t = $('toast'), host = document.querySelector('dialog[open]') || document.body; if (t.parentNode !== host) host.appendChild(t); t.textContent = m; t.classList.toggle('bad', kind === 'bad'); t.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('on'), 3500); };
 $('appVer').textContent = 'Setlist app version: ' + APP_VERSION;
 document.addEventListener('close', (e) => { const g = $('toast'); if (e.target.tagName === 'DIALOG' && e.target.contains(g)) document.body.appendChild(g); }, true);
@@ -1815,6 +1815,18 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // ---- direct tab pages (Songsterr and Ultimate Guitar) found by the find-progression-link function; search-only alternatives remain open-only.
 const tidyTitle = (t) => (t || '').replace(/[([].*?[)\]]/g, ' ').replace(/\s+-\s+.*$/, '').replace(/\s+(feat\.?|ft\.?|featuring)\s+.*$/i, '').replace(/["“”]/g, '').replace(/\s+/g, ' ').trim();
 const tidyArtist = (a) => (a || '').replace(/[([].*?[)\]]/g, ' ').replace(/\s+(feat\.?|ft\.?|featuring|with)\s+.*$/i, '').replace(/["“”]/g, '').replace(/\s+/g, ' ').trim();
+// "Open best match": DuckDuckGo's "ducky" address jumps straight to the top result, so these open the likely tab page from the person's own
+// phone. They are shown when the server could not look the pages up. They only open a page: the app cannot see where the redirect goes.
+const progBestLinks = (v, title, artist) => {
+  const t = tidyTitle(title) || title, a = tidyArtist(artist) || artist;
+  const ducky = (what, host) => `https://duckduckgo.com/?q=${enc(`!ducky ${t} ${a} ${what} site:${host}`.replace(/\s+/g, ' ').trim())}`;
+  const raw = v === 'bass'
+    ? [{ label: 'Open best Songsterr match: bass tab', url: ducky('bass tab', 'songsterr.com') },
+      { label: 'Open best Ultimate Guitar match: bass tab', url: ducky('bass tab', 'tabs.ultimate-guitar.com') }]
+    : [{ label: 'Open best Songsterr match: guitar tab', url: ducky('guitar tab', 'songsterr.com') },
+      { label: 'Open best Ultimate Guitar match: chords', url: ducky('chords', 'tabs.ultimate-guitar.com') }];
+  return raw.map((l) => ({ ...l, note: 'The top search result, not checked: make sure it is the right song', url: cleanLink(l.url) })).filter((l) => l.url);
+};
 const progSearchLinks = (v, title, artist) => {
   // The searches are typed the way a person would type them, "Runnin' down a dream, Tom Petty bass tab", with no quotation marks:
   // quoted words must all match exactly, so a page that spells the title differently (Runnin' or Running) would be missed.
@@ -1850,9 +1862,10 @@ async function drawProg(art) {
   } catch { note = 'Direct tab lookup is unavailable right now; the search links below still work.'; }
   if (!ul.isConnected) return;
   const direct = candidates.map((c) => `<li><span>${esc(c.artist)} – ${esc(c.title)}<br><small>${c.source ? `${esc(c.source)} · ${esc(c.kind || (v === 'bass' ? 'Bass tab' : 'Guitar tab'))}${c.note ? ' · ' + esc(c.note) : ''}` : `Songsterr · ${esc(c.trackName || c.track || (v === 'bass' ? 'Bass' : 'Guitar'))} tab`}</small></span><span><a class="openbtn" href="${esc(c.url)}" target="_blank" rel="noopener">Open</a>${canEdit() ? ` <button type="button" data-a="proguse" data-url="${esc(c.url)}">Use</button>` : ''}</span></li>`);
+  const best = (candidates.length ? [] : progBestLinks(v, title, artist)).map((l) => `<li><span>${esc(l.label)}<br><small>${esc(l.note)}</small></span><span><a href="${esc(l.url)}" target="_blank" rel="noopener">Open best match</a></span></li>`);
   const searches = fallback.map((l) => `<li><span>${esc(l.label)}<br><small>${esc(l.note)}</small></span><span><a href="${esc(l.url)}" target="_blank" rel="noopener">Open search</a></span></li>`);
-  ul.innerHTML = (note ? `<li><small>${esc(note)}</small></li>` : '') + direct.join('') + searches.join('')
-    + '<li><small>Use is available only for a specific tab page. Search links open results but are not saved. Saving a link never copies chords, bass lines or lyrics.</small></li>';
+  ul.innerHTML = (note ? `<li><small>${esc(note)}</small></li>` : '') + direct.join('') + best.join('') + searches.join('')
+    + '<li><small>Use is available only for a checked tab page. Best-match and search links open pages but are not saved: copy the address into the box to keep one. Saving a link never copies chords, bass lines or lyrics.</small></li>';
 }
 async function loadLinks(sid) {
   const ul = document.querySelector(`[data-sid="${sid}"] [data-links]`); if (!ul) return;

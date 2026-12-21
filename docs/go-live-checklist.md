@@ -269,6 +269,16 @@ B24 and B25 describe the earlier Songsterr-only versions; use this section inste
 - [ ] For each that still fails, send me: the song and artist **exactly as typed in the app**, whether you were on Bass line or Guitar chords, and the **whole grey line** (it now ends with a bracket such as `(Songsterr: 10 pages, 2 tab pages, 2 of the right kind; Ultimate Guitar: … Closest: … (title 50, artist 0))`).
 - [ ] Optional: Supabase, Edge Functions, `find-progression-link`, Logs shows the same account for every Find, including the ones that worked.
 
+### 28. DuckDuckGo lookup with Open and Use (supersedes B24 to B27)
+- [ ] **Redeploy the function:** Supabase, Edge Functions, `find-progression-link`: replace the code with the new `sql/find-progression-link.ts` and Deploy. Verify JWT stays OFF. No SQL, no key.
+- [ ] **Upload the page:** `app/index.html` (leave `config.js` alone). Open the app in a private window. Menu, last line reads "Setlist app version: Stage 3, chunk 5j" (or a later chunk).
+- [ ] **Tidy up:** delete the secret `TAVILY_API_KEY` (Supabase, Edge Functions, Secrets); delete or revoke the key in the Tavily dashboard; delete `test/fixtures/tavily-songsterr-bass.json`, `tavily-ultimate-guitar-bass.json` and `tavily-ultimate-guitar-chords.json` from the repository.
+- [ ] Runnin' Down a Dream by Tom Petty: select **Bass line**, tap **Find bass tab link**. **Best case:** two rows with Open and Use (a Songsterr bass page ending `-bass-tab-s81318` and an Ultimate Guitar bass tab). **Open** shows each page; **Use** saves at once ("Bass line link saved."), the second asking before replacing.
+- [ ] **If instead** the grey line says "DuckDuckGo did not give the server a usable answer (…)": the server was refused. The two **Open best match** links should then open the top Songsterr and Ultimate Guitar pages from your phone, as in your own test. Please send me the whole grey line (it holds the status numbers).
+- [ ] Hard to Handle by The Black Crowes on **Guitar chords**: an Ultimate Guitar chords page (`…the-black-crowes/hard-to-handle-chords-…`) and a Songsterr guitar tab.
+- [ ] Try five songs from your real setlists (include one with "&" in the artist, one with a dropped g, one less famous, one cover). For each note whether the page is right, wrong or missing; a grey line starting "No close tab page was found" lists what DuckDuckGo returned and why it was rejected: send me those.
+- [ ] Viewers get Open but no Use. The four search links are still underneath, plain Google first.
+
 ## C. Before you invite anyone
 - [ ] Keep the previous `index.html` so you can roll back (GitHub keeps every version).
 - [ ] Create the band with your account. Choose its link ending. Add a few songs and a setlist.
