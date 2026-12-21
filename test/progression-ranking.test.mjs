@@ -3,205 +3,187 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 
-// The matching lives in sql/find-progression-link.ts (an Edge Function that cannot be imported here because it uses Deno). It sits
+// The lookup lives in sql/find-progression-link.ts (an Edge Function that cannot be imported here because it uses Deno). It sits
 // between two marker comments and uses no Deno or imports, so these tests load that exact block, remove the TypeScript types and run it.
 const src = readFileSync(new URL('../sql/find-progression-link.ts', import.meta.url), 'utf8');
 const a = src.indexOf('// BEGIN ranking'), b = src.indexOf('// END ranking');
-assert.ok(a > -1 && b > a, 'the ranking block markers must be in sql/find-progression-link.ts');
-const js = stripTypeScriptTypes(src.slice(a, b) + '\nexport { rankPages, parsePage, lookupTabs, queryFor, mainArtist, scoreArtist, scoreTitle, words };\n');
-const { rankPages, parsePage, lookupTabs, queryFor, mainArtist, scoreArtist, scoreTitle, words } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
+assert.ok(a > -1 && b > a, 'the block markers must be in sql/find-progression-link.ts');
+const js = stripTypeScriptTypes(src.slice(a, b) + '\nexport { pageFromUrl, judge, unwrap, fromBody, resolveDucky, lookupTabs, queryFor, mainArtist, scoreArtist, scoreTitle, words };\n');
+const { pageFromUrl, judge, unwrap, fromBody, resolveDucky, lookupTabs, queryFor, mainArtist, scoreArtist, scoreTitle, words } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
 
-// Tim's three real Tavily answers for Tom Petty, Runnin' Down a Dream (page text trimmed, addresses, titles and scores kept).
-// The site filter was not applied when he ran them, so they also hold the noise a real search can return.
-const load = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8')).results;
-const songsterrBass = load('tavily-songsterr-bass'), ugBass = load('tavily-ultimate-guitar-bass'), ugChords = load('tavily-ultimate-guitar-chords');
-const ids = (r) => r.map((x) => x.id);
-const TYPED = "Runnin' Down a Dream", BAND = 'Tom Petty and the Heartbreakers';
+// Real addresses: the Songsterr bass page Tim linked and the pages DuckDuckGo's "ducky" link took him to, or that Tavily returned for him.
+const SS_BASS = 'https://www.songsterr.com/a/wsa/tom-petty-runnin-down-a-dream-bass-tab-s81318';
+const SS_LIVE = 'https://www.songsterr.com/a/wsa/tom-petty-and-the-heartbreakers-runnin-down-a-dream-live-at-the-fillmore-1997-bass-tab-s7241193';
+const UG_CHORDS = 'https://tabs.ultimate-guitar.com/tab/the-black-crowes/hard-to-handle-chords-1021438';
+const UG_BASS = 'https://tabs.ultimate-guitar.com/tab/tom-petty/runnin-down-a-dream-bass-94700';
+const UG_TABS = 'https://tabs.ultimate-guitar.com/tab/tom-petty/runnin-down-a-dream-tabs-581579';
+const TYPED = "Runnin' Down a Dream";
 
-test('a Songsterr bass page is recognised, with its artist taken from the address when the page title is cut short', () => {
-  const p = (n) => parsePage(songsterrBass.find((r) => r.url.endsWith(n)));
-  assert.deepEqual(p('bass-tab-s81318'), { source: 'Songsterr', kind: 'Bass tab', title: "Runnin' Down a Dream", artist: 'Tom Petty', url: 'https://www.songsterr.com/a/wsa/tom-petty-runnin-down-a-dream-bass-tab-s81318', id: 'songsterr:81318', version: 1, views: 0 });
-  assert.equal(p('bass-tab-s23436').title, "Runnin' Down A Dream", 'the &#39; in the page text is read as an apostrophe');
-  const live = p('bass-tab-s7241193');
-  assert.equal(live.title, "Runnin' Down a Dream (Live at the Fillmore, 1997)");
-  assert.equal(live.artist, 'Tom Petty And The Heartbreakers');
+test('addresses that are tab pages are recognised, with query and trailing slash ignored', () => {
+  assert.deepEqual(pageFromUrl(SS_BASS), { source: 'Songsterr', kind: 'Bass tab', url: SS_BASS, id: 'songsterr:81318', artistText: '', titleText: '', slugText: 'tom-petty-runnin-down-a-dream' });
+  assert.equal(pageFromUrl('https://www.songsterr.com/a/wsa/tom-petty-runnin-down-a-dream-tab-s81318').kind, 'Guitar tab');
+  assert.deepEqual(pageFromUrl(UG_CHORDS), { source: 'Ultimate Guitar', kind: 'Chords', url: UG_CHORDS, id: 'ug:1021438', artistText: 'the black crowes', titleText: 'hard to handle', slugText: '' });
+  assert.equal(pageFromUrl(UG_BASS).kind, 'Bass tab');
+  assert.equal(pageFromUrl(UG_TABS).kind, 'Guitar tab');
+  assert.equal(pageFromUrl(UG_BASS + '/?utm=1#top').url, UG_BASS);
 });
 
-test('Ultimate Guitar bass, chords and tab pages are recognised, with version and view count when the text has them', () => {
-  const find = (rows, n) => parsePage(rows.find((r) => r.url.endsWith(n)));
-  assert.deepEqual(find(ugBass, 'bass-94700'), { source: 'Ultimate Guitar', kind: 'Bass tab', title: 'Runnin Down A Dream', artist: 'Tom Petty', url: 'https://tabs.ultimate-guitar.com/tab/tom-petty/runnin-down-a-dream-bass-94700', id: 'ug:94700', version: 1, views: 32395 });
-  assert.equal(find(ugBass, 'bass-1810610').version, 2);
-  assert.equal(find(ugChords, 'chords-1051760').kind, 'Chords');
-  assert.equal(find(ugChords, 'tabs-581579').kind, 'Guitar tab');
+test('anything that is not a tab page is rejected: search pages, listings, artist pages, other sites, drum tabs, http', () => {
+  for (const bad of [
+    'https://www.songsterr.com?pattern=Tom+Petty&inst=bass', 'https://www.songsterr.com/a/wsa/tom-petty-tabs-a4665?inst=bass',
+    'https://www.songsterr.com/a/wsa/runnin-down-a-dream-tabs-a477410', 'https://www.songsterr.com/a/wsa/tom-petty-runnin-down-a-dream-drum-tab-s81318',
+    'https://www.ultimate-guitar.com/artist/tom_petty_9673?filter=chords', 'https://www.ultimate-guitar.com/forum/showthread.php?t=2444089',
+    'https://tabs.ultimate-guitar.com/tab/tom-petty/runnin-down-a-dream-ukulele-1', 'http://tabs.ultimate-guitar.com/tab/a/b-chords-1',
+    'https://genius.com/Tom-petty-runnin-down-a-dream-lyrics', 'https://musicnotes.com/sheetmusic/tom-petty/runnin-down-a-dream/MN0274663', '', 'not an address',
+  ]) assert.equal(pageFromUrl(bad), null, bad);
 });
 
-test('everything that is not a tab page is rejected: search pages, listings, artist pages, forums, lyrics, paid sheet music, other sites', () => {
-  const all = [...songsterrBass, ...ugBass, ...ugChords];
-  const kept = all.filter((r) => parsePage(r)).map((r) => r.url);
-  assert.equal(kept.length, 9, kept.join('\n')); // 4 Songsterr bass pages, 2 Ultimate Guitar bass pages, 1 Songsterr page repeated in the second answer, UG chords and tab
-  for (const bad of ['?pattern=', '-tabs-a4665', '-tabs-a477410', '/artist/', '/forum/', 'genius.com', 'musicnotes.com', 'wikipedia', 'guitartuna', 'scribd', 'chordu', 'milpartituras', 'scrapsfromtheloft']) {
-    assert.ok(!kept.some((u) => u.includes(bad)), `${bad} must not pass`);
-  }
-  assert.equal(parsePage({ url: 'https://www.songsterr.com/a/wsa/foo-drum-tab-s1', title: 'Foo Drum Tab by Bar' }), null);
-  assert.equal(parsePage({ url: 'http://tabs.ultimate-guitar.com/tab/a/b-chords-1', title: 'x' }), null, 'only https');
-  assert.equal(parsePage({ url: 'https://tabs.ultimate-guitar.com/tab/a/b-ukulele-1', title: 'x' }), null);
-  assert.equal(parsePage({ url: 'https://www.songsterr.com/a/wsa/some-other-slug-bass-tab-s9', title: 'Unrelated Title Bass Tab by Someone' }), null, 'the artist cannot be told apart from the title');
+test('the typed song matches its page whatever the spelling, and the artist can be given in a longer or shorter form', () => {
+  const ok = (url, t, ar) => { const v = judge(pageFromUrl(url), t, ar); assert.ok(v.ok, `${url} / ${t} / ${ar}: ${v.why}`); return v; };
+  for (const [t, ar] of [[TYPED, 'Tom Petty'], ['Running Down a Dream', 'Tom Petty'], ['runnin down a dream', 'tom petty & the heartbreakers'], [TYPED, 'Tom Petty and the Heartbreakers']]) ok(SS_BASS, t, ar);
+  ok(UG_CHORDS, 'Hard to Handle', 'The Black Crowes'); ok(UG_CHORDS, 'hard to handle', 'Black Crowes');
+  ok('https://www.songsterr.com/a/wsa/crowded-house-dont-dream-its-over-tab-s12', "Don't Dream its over", 'Crowded House');
+  ok('https://www.songsterr.com/a/wsa/zz-top-give-me-all-your-lovin-tab-s12', "Give Me All Your Lovin'", 'ZZ Top');
+  ok('https://www.songsterr.com/a/wsa/hall-and-oates-maneater-bass-tab-s12', 'Maneater', 'Hall & Oates');
+  const v = ok(SS_BASS, TYPED, 'Tom Petty');
+  assert.deepEqual([v.title, v.artist], ["Runnin Down A Dream", 'Tom Petty']);
 });
 
-test('Songsterr bass: the main tab and the (With strings) tab are offered, live versions are not, and the typed spelling breaks the tie', () => {
-  const r = rankPages(songsterrBass, TYPED, BAND, 'bass');
-  assert.deepEqual(ids(r), ['songsterr:81318', 'songsterr:23436']);
-  assert.equal(r[0].url, 'https://www.songsterr.com/a/wsa/tom-petty-runnin-down-a-dream-bass-tab-s81318');
-  const typedWrong = rankPages(songsterrBass, 'Running Down a Dream', 'Tom Petty', 'bass');
-  assert.deepEqual(ids(typedWrong).sort(), ['songsterr:23436', 'songsterr:81318'], 'a different spelling still finds both');
-});
-
-test('a live version is offered when it is all there is, and ranks below a studio tab', () => {
-  const liveOnly = songsterrBass.filter((r) => /s7241193|s7302770/.test(r.url));
-  assert.deepEqual(ids(rankPages(liveOnly, TYPED, BAND, 'bass')), ['songsterr:7241193']);
-  assert.deepEqual(ids(rankPages(liveOnly, 'Runnin Down a Dream Live 1997', BAND, 'bass'))[0], 'songsterr:7302770');
-});
-
-test('Ultimate Guitar bass: the original comes before (ver 2), and the view count is kept', () => {
-  const r = rankPages(ugBass, TYPED, 'Tom Petty', 'bass');
-  assert.deepEqual(ids(r).filter((x) => x.startsWith('ug:')), ['ug:94700', 'ug:1810610']);
-  assert.equal(r.find((x) => x.id === 'ug:94700').note, '32,395 views');
-  assert.equal(r.find((x) => x.id === 'ug:1810610').note, 'ver 2');
-});
-
-test('both sites together: at most four, taking turns, Songsterr first, nothing from other sites', () => {
-  const r = rankPages([...songsterrBass, ...ugBass], TYPED, BAND, 'bass');
-  assert.deepEqual(ids(r), ['songsterr:81318', 'ug:94700', 'songsterr:23436', 'ug:1810610']);
-  assert.deepEqual(r.map((x) => x.source), ['Songsterr', 'Ultimate Guitar', 'Songsterr', 'Ultimate Guitar']);
-  assert.ok(r.every((x) => x.track === x.kind && x.url.startsWith('https://')));
-});
-
-test('guitar view: chords come before a tab, bass pages are left out', () => {
-  const r = rankPages(ugChords, TYPED, 'Tom Petty', 'guitar');
-  assert.deepEqual(ids(r), ['ug:1051760', 'ug:581579']);
-  assert.deepEqual(r.map((x) => x.kind), ['Chords', 'Guitar tab']);
-  assert.deepEqual(rankPages(ugChords, TYPED, 'Tom Petty', 'bass'), []);
-  assert.deepEqual(rankPages(ugBass, TYPED, 'Tom Petty', 'guitar'), []);
-});
-
-test('spelling, punctuation and artist variations still match; a wrong artist or song does not', () => {
-  for (const [t, ar] of [['Running Down a Dream', 'Tom Petty'], ['runnin down a dream', 'tom petty & the heartbreakers'], ["Runnin' Down a Dream (Live)", BAND]]) {
-    assert.ok(ids(rankPages([...songsterrBass, ...ugBass], t, ar, 'bass')).includes('ug:94700'), `${t} / ${ar}`);
-  }
-  assert.deepEqual(rankPages([...songsterrBass, ...ugBass], TYPED, 'Luke Combs', 'bass'), []);
-  assert.deepEqual(rankPages([...songsterrBass, ...ugBass], 'Learning to Fly', 'Tom Petty', 'bass'), []);
-  assert.deepEqual(words("Runnin' Down a Dream"), words('Running Down a Dream'));
-  assert.equal(scoreArtist('Hall and Oates', 'Hall & Oates'), 50);
-  assert.equal(scoreArtist('Tom Petty', 'Tom Petty and the Heartbreakers'), 40);
+test('a different song, a different artist, a live version or a loose match is not accepted, and says why', () => {
+  const no = (url, t, ar, why) => { const v = judge(pageFromUrl(url), t, ar); assert.equal(v.ok, false, `${url} / ${t}`); assert.match(v.why, why); };
+  no(SS_BASS, 'Learning to Fly', 'Tom Petty', /different song/);
+  no(SS_BASS, TYPED, 'Luke Combs', /different artist/);
+  no(SS_LIVE, TYPED, 'Tom Petty and the Heartbreakers', /live, cover or other version/);
+  no(UG_CHORDS, 'Hard to Handle', 'Chris Stapleton', /different artist/);
+  assert.ok(judge(pageFromUrl(SS_LIVE), 'Runnin Down a Dream Live at the Fillmore 1997', 'Tom Petty and the Heartbreakers').ok, 'a live version is fine when it was asked for');
   assert.equal(scoreTitle('Dream', 'Dream On').score, 0);
-  assert.equal(rankPages('nonsense', TYPED, BAND, 'bass').length, 0);
+  assert.equal(scoreArtist('Hall and Oates', 'Hall & Oates'), 50);
+  assert.deepEqual(words("Runnin' Down a Dream"), words('Running Down a Dream'));
 });
 
-test('searches are worded for each site, with the main artist and without brackets', () => {
-  assert.equal(mainArtist(BAND), 'Tom Petty');
-  assert.equal(mainArtist('Hall & Oates'), 'Hall & Oates');
-  assert.equal(queryFor('Songsterr', TYPED, BAND, 'bass'), "Runnin' Down a Dream Tom Petty bass tab");
-  assert.equal(queryFor('Ultimate Guitar', TYPED, BAND, 'bass'), "Runnin' Down a Dream Tom Petty bass tab");
-  assert.equal(queryFor('Ultimate Guitar', "Runnin' Down a Dream (Live)", 'Tom Petty', 'guitar'), "Runnin' Down a Dream Tom Petty chords");
-  assert.equal(queryFor('Songsterr', TYPED, 'Tom Petty', 'guitar'), "Runnin' Down a Dream Tom Petty guitar tab");
+test('search-engine wrappers are unwrapped', () => {
+  assert.equal(unwrap('https://duckduckgo.com/l/?uddg=' + encodeURIComponent(SS_BASS) + '&rut=abc'), SS_BASS);
+  assert.equal(unwrap('https://www.google.com/url?q=' + encodeURIComponent(UG_CHORDS) + '&sa=U'), UG_CHORDS);
+  assert.equal(unwrap('https://www.google.com/url?url=' + encodeURIComponent(UG_CHORDS)), UG_CHORDS);
+  assert.equal(unwrap(SS_BASS), SS_BASS);
+  assert.equal(unwrap('nonsense'), 'nonsense');
+  assert.equal(fromBody(`<html><meta http-equiv="refresh" content="0; url=${SS_BASS}"></html>`), SS_BASS);
+  assert.equal(fromBody('<a href="//duckduckgo.com/l/?uddg=' + encodeURIComponent(UG_BASS) + '&rut=1">x</a>'), UG_BASS);
+  assert.equal(fromBody(`<script>window.location.replace("${SS_BASS.replace(/\//g, '\\/')}")</script>`), SS_BASS);
+  assert.equal(fromBody('<html>an ordinary page</html>'), null);
 });
 
-// ---- asking Tavily (fake answers: no network)
-const fake = (answerFor) => {
+// ---- DuckDuckGo answers (fake: no network)
+const reply = (status, headers = {}, body = '') => ({ status, headers: { get: (n) => headers[n.toLowerCase()] ?? null }, text: async () => body });
+const fakeDdg = (script) => {
   const calls = [];
   const doFetch = async (url, init) => {
-    const body = JSON.parse(init.body); calls.push({ url, init, body });
-    const a = answerFor(body);
-    return { status: a.status, ok: a.status >= 200 && a.status < 300, json: async () => { if (a.badJson) throw new Error('not json'); return { results: a.results ?? [] }; } };
+    calls.push({ url, query: decodeURIComponent(new URL(url).searchParams.get('q') ?? ''), init });
+    const r = script(url, calls.length);
+    if (r instanceof Error) throw r;
+    return r;
   };
   return { doFetch, calls };
 };
-const bySite = (body) => (body.include_domains[0] === 'songsterr.com' ? { status: 200, results: songsterrBass } : { status: 200, results: ugBass });
+const bySite = (map) => (url) => {
+  const q = decodeURIComponent(new URL(url).searchParams.get('q') ?? '');
+  const hit = Object.entries(map).find(([site]) => q.endsWith('site:' + site));
+  return hit ? hit[1] : reply(500);
+};
+const redirect = (to) => reply(302, { location: to });
 
-test('one search per site, in the shape Tavily expects, then everything merged and ranked', async () => {
-  const f = fake(bySite);
-  const r = await lookupTabs(f.doFetch, 'tvly-test', TYPED, BAND, 'bass');
-  assert.equal(f.calls.length, 2);
-  for (const c of f.calls) {
-    assert.equal(c.url, 'https://api.tavily.com/search');
-    assert.equal(c.init.method, 'POST');
-    assert.equal(c.init.headers.Authorization, 'Bearer tvly-test');
-    assert.equal(c.init.headers['Content-Type'], 'application/json');
-    assert.deepEqual({ ...c.body, query: undefined, include_domains: undefined }, { query: undefined, search_depth: 'basic', max_results: 20, include_domains: undefined, include_answer: false, include_raw_content: false });
+test('the redirect is read from a direct answer, a relative one, a wrapped one and one that takes two steps', async () => {
+  let f = fakeDdg(() => redirect(SS_BASS));
+  assert.deepEqual(await resolveDucky(f.doFetch, 'q'), { target: SS_BASS, status: 302, trail: '302' });
+  f = fakeDdg(() => redirect('http://www.songsterr.com/a/wsa/tom-petty-runnin-down-a-dream-bass-tab-s81318'));
+  assert.equal((await resolveDucky(f.doFetch, 'q')).target, SS_BASS, 'http is changed to https');
+  f = fakeDdg(() => redirect('/l/?uddg=' + encodeURIComponent(UG_BASS)));
+  assert.equal((await resolveDucky(f.doFetch, 'q')).target, UG_BASS, 'a wrapper on the search engine\'s own address');
+  f = fakeDdg((_u, n) => (n === 1 ? redirect('https://duckduckgo.com/y.js?x=1') : redirect(UG_CHORDS)));
+  const two = await resolveDucky(f.doFetch, 'q');
+  assert.deepEqual([two.target, two.trail, f.calls.length], [UG_CHORDS, '302 > 302', 2]);
+  f = fakeDdg(() => reply(200, {}, `<meta http-equiv="refresh" content="0;url=${SS_BASS}">`));
+  assert.equal((await resolveDucky(f.doFetch, 'q')).target, SS_BASS);
+});
+
+test('the request is a plain GET that does not follow the redirect, with an honest identifier', async () => {
+  const f = fakeDdg(() => redirect(SS_BASS));
+  await resolveDucky(f.doFetch, "Runnin' Down a Dream Tom Petty bass tab site:songsterr.com");
+  const c = f.calls[0];
+  assert.equal(c.query, "!ducky Runnin' Down a Dream Tom Petty bass tab site:songsterr.com");
+  assert.ok(c.url.startsWith('https://duckduckgo.com/?q='));
+  assert.equal(c.init.method, 'GET');
+  assert.equal(c.init.redirect, 'manual');
+  assert.match(c.init.headers['User-Agent'], /^SetlistApp\/1\.0 \(\+https:\/\/timlawless\.github\.io\/setlists\/\)$/);
+});
+
+test('an answer without a usable redirect gives no target, with the status', async () => {
+  for (const r of [reply(202), reply(403), reply(429), reply(500), reply(200, {}, '<html>an ordinary results page</html>'), reply(302, {})]) {
+    const out = await resolveDucky(fakeDdg(() => r).doFetch, 'q');
+    assert.equal(out.target, null); assert.equal(out.status, r.status);
   }
-  assert.deepEqual(f.calls.map((c) => c.body.include_domains), [['songsterr.com', 'www.songsterr.com'], ['ultimate-guitar.com', 'tabs.ultimate-guitar.com']]);
-  assert.deepEqual(f.calls.map((c) => c.body.query), ["Runnin' Down a Dream Tom Petty bass tab", "Runnin' Down a Dream Tom Petty bass tab"]);
-  assert.deepEqual(ids(r.candidates), ['songsterr:81318', 'ug:94700', 'songsterr:23436', 'ug:1810610']);
-  assert.equal(r.cacheable, true);
-  assert.equal(r.note, undefined);
+  const loop = await resolveDucky(fakeDdg(() => redirect('https://duckduckgo.com/again')).doFetch, 'q');
+  assert.equal(loop.target, null); assert.equal(loop.trail, '302 > 302 > 302 > 302');
+  assert.equal((await resolveDucky(fakeDdg(() => redirect('https://example.com/x')).doFetch, 'q')).target, 'https://example.com/x', 'another site is returned for the caller to reject');
 });
 
-test('if one site\'s search fails the other\'s pages are still offered, but nothing is kept for next time', async () => {
-  const r = await lookupTabs(fake((b) => (b.include_domains[0] === 'songsterr.com' ? { status: 500 } : { status: 200, results: ugBass.filter((x) => x.url.includes('ultimate-guitar.com')) })).doFetch, 'k', TYPED, BAND, 'bass');
-  assert.deepEqual(ids(r.candidates), ['ug:94700', 'ug:1810610']);
-  assert.equal(r.cacheable, false);
+test('searches are worded for each site and kind, with the main artist and without brackets', () => {
+  assert.equal(mainArtist('Tom Petty and the Heartbreakers'), 'Tom Petty');
+  assert.equal(mainArtist('Hall & Oates'), 'Hall & Oates');
+  assert.equal(queryFor('Songsterr', TYPED, 'Tom Petty and the Heartbreakers', 'bass'), "Runnin' Down a Dream Tom Petty bass tab site:songsterr.com");
+  assert.equal(queryFor('Ultimate Guitar', TYPED, 'Tom Petty', 'bass'), "Runnin' Down a Dream Tom Petty bass tab site:tabs.ultimate-guitar.com");
+  assert.equal(queryFor('Ultimate Guitar', 'Hard to Handle (Live)', 'The Black Crowes', 'guitar'), 'Hard to Handle The Black Crowes chords site:tabs.ultimate-guitar.com');
+  assert.equal(queryFor('Songsterr', TYPED, 'Tom Petty', 'guitar'), "Runnin' Down a Dream Tom Petty guitar tab site:songsterr.com");
 });
 
-test('when every search fails the message says why and nothing is kept', async () => {
-  const run = (status) => lookupTabs(fake(() => ({ status })).doFetch, 'k', TYPED, BAND, 'bass');
-  let r = await run(429); assert.match(r.note, /busy right now \(429\)/); assert.equal(r.cacheable, false); assert.equal(r.status, 429);
-  r = await run(401); assert.match(r.note, /did not accept the key \(401\).*TAVILY_API_KEY/);
-  r = await run(403); assert.match(r.note, /did not accept the key \(403\)/);
-  r = await run(500); assert.match(r.note, /returned 500/);
-  const down = await lookupTabs(async () => { throw new Error('network'); }, 'k', TYPED, BAND, 'bass');
-  assert.match(down.note, /could not be reached/);
-  assert.deepEqual(down.candidates, []);
+test('both sites answer: a Songsterr and an Ultimate Guitar page, checked against the typed song', async () => {
+  const f = fakeDdg(bySite({ 'songsterr.com': redirect(SS_BASS), 'tabs.ultimate-guitar.com': redirect(UG_BASS) }));
+  const r = await lookupTabs(f.doFetch, TYPED, 'Tom Petty and the Heartbreakers', 'bass');
+  assert.deepEqual(r.candidates.map((x) => x.id), ['songsterr:81318', 'ug:94700']);
+  assert.deepEqual(r.candidates[0], { id: 'songsterr:81318', source: 'Songsterr', kind: 'Bass tab', track: 'Bass tab', title: 'Runnin Down A Dream', artist: 'Tom Petty', url: SS_BASS, views: 0, note: '' });
+  assert.equal(r.candidates[1].url, UG_BASS);
+  assert.equal(r.cacheable, true); assert.equal(r.note, undefined);
+  assert.match(r.detail, /Songsterr: Runnin Down A Dream by Tom Petty accepted; Ultimate Guitar: Runnin Down A Dream by Tom Petty accepted/);
+  assert.equal(f.calls.length, 2);
 });
 
-test('nothing relevant, or an unreadable answer, gives a plain "no tab page" message that is kept briefly', async () => {
-  let r = await lookupTabs(fake(() => ({ status: 200, results: [] })).doFetch, 'k', TYPED, BAND, 'bass');
-  assert.match(r.note, /No close tab page was found/); assert.equal(r.cacheable, true);
-  r = await lookupTabs(fake(() => ({ status: 200, badJson: true })).doFetch, 'k', TYPED, BAND, 'bass');
+test('guitar view accepts a chords page or a guitar tab and rejects a bass page', async () => {
+  let r = await lookupTabs(fakeDdg(bySite({ 'songsterr.com': redirect('https://www.songsterr.com/a/wsa/the-black-crowes-hard-to-handle-tab-s5'), 'tabs.ultimate-guitar.com': redirect(UG_CHORDS) })).doFetch, 'Hard to Handle', 'The Black Crowes', 'guitar');
+  assert.deepEqual(r.candidates.map((x) => [x.source, x.kind]), [['Songsterr', 'Guitar tab'], ['Ultimate Guitar', 'Chords']]);
+  r = await lookupTabs(fakeDdg(bySite({ 'songsterr.com': redirect(SS_BASS), 'tabs.ultimate-guitar.com': redirect(UG_CHORDS) })).doFetch, 'Hard to Handle', 'The Black Crowes', 'bass');
+  assert.deepEqual(r.candidates, []);
   assert.match(r.note, /No close tab page was found/);
-  r = await lookupTabs(fake(bySite).doFetch, 'k', 'Learning to Fly', 'Tom Petty', 'bass');
+  assert.match(r.detail, /Ultimate Guitar: top result was a chords, not the kind asked for/);
+});
+
+test('a page for the wrong song, a live version or another site is not offered, and the note says why', async () => {
+  const f = fakeDdg(bySite({ 'songsterr.com': redirect(SS_LIVE), 'tabs.ultimate-guitar.com': redirect('https://www.ultimate-guitar.com/artist/tom_petty_9673') }));
+  const r = await lookupTabs(f.doFetch, TYPED, 'Tom Petty and the Heartbreakers', 'bass');
   assert.deepEqual(r.candidates, []);
+  assert.equal(r.cacheable, true, 'a real "no match" is kept briefly');
+  assert.match(r.note, /^No close tab page was found\. \(Songsterr: top result "Runnin Down A Dream Live At The Fillmore 1997" by "Tom Petty And The Heartbreakers" was a live, cover or other version/);
+  assert.match(r.note, /Ultimate Guitar: top result was not a tab page \(www\.ultimate-guitar\.com\)/);
+  const wrong = await lookupTabs(fakeDdg(bySite({ 'songsterr.com': redirect(SS_BASS), 'tabs.ultimate-guitar.com': redirect(UG_BASS) })).doFetch, 'Learning to Fly', 'Tom Petty', 'bass');
+  assert.deepEqual(wrong.candidates, []);
+  assert.match(wrong.detail, /was a different song/);
 });
 
-// ---- ordering rules that the real answers above do not exercise
-const ugPage = (id, kind, extra = '') => ({ url: `https://tabs.ultimate-guitar.com/tab/band/song-${kind}-${id}`, title: `SONG ${kind.toUpperCase()} by Band @ Ultimate-Guitar.Com`, content: extra });
-
-test('Ultimate Guitar: a lower version number wins over more views; equal versions go by views; at most two per site', () => {
-  const rows = [ugPage(1, 'bass', '(ver 2) 9,000 views'), ugPage(2, 'bass', '(ver 1) 10 views'.replace('(ver 1)', '')), ugPage(3, 'bass', '500 views'), ugPage(4, 'bass', '(ver 3) 99,999 views')];
-  const r = rankPages(rows, 'Song', 'Band', 'bass');
-  assert.deepEqual(ids(r), ['ug:3', 'ug:2'], 'version 1 pages first (500 views before 10 views); only two kept');
-  const r2 = rankPages([ugPage(1, 'bass', '(ver 2) 9,000 views'), ugPage(4, 'bass', '(ver 3) 99,999 views')], 'Song', 'Band', 'bass');
-  assert.deepEqual(ids(r2), ['ug:1', 'ug:4'], 'ver 2 before ver 3 although ver 3 has more views');
-});
-
-test('a quotation or ampersand written as an HTML entity in a Songsterr title is read correctly', () => {
-  const p = parsePage({ url: 'https://www.songsterr.com/a/wsa/ac-dc-rock-roll-bass-tab-s1', title: 'Rock &amp; Roll Bass Tab by AC&#39;DC - Songsterr', content: '' });
-  assert.equal(p?.title, 'Rock & Roll');
-  assert.equal(p?.artist, 'Ac Dc');
-});
-
-test('Songsterr drum pages are never offered', () => {
-  assert.equal(parsePage({ url: 'https://www.songsterr.com/a/wsa/tom-petty-runnin-down-a-dream-drum-tab-s81318', title: "Runnin' Down a Dream Drum Tab by Tom Petty - Songsterr" }), null);
-});
-
-// ---- the "no close tab page" message explains itself
-test('when nothing matches, the message says what was found on each site and which pages came closest', async () => {
-  const r = await lookupTabs(fake(bySite).doFetch, 'k', 'Learning to Fly', 'Tom Petty', 'bass');
+test('one site blocked: the other site\'s page is still offered; both blocked: a clear message and nothing is kept', async () => {
+  let r = await lookupTabs(fakeDdg(bySite({ 'songsterr.com': reply(202), 'tabs.ultimate-guitar.com': redirect(UG_BASS) })).doFetch, TYPED, 'Tom Petty', 'bass');
+  assert.deepEqual(r.candidates.map((x) => x.id), ['ug:94700']);
+  assert.match(r.detail, /Songsterr: DuckDuckGo gave no redirect \(202\)/);
+  assert.equal(r.cacheable, true);
+  r = await lookupTabs(fakeDdg(() => reply(403)).doFetch, TYPED, 'Tom Petty', 'bass');
   assert.deepEqual(r.candidates, []);
-  assert.match(r.note, /^No close tab page was found on Songsterr or Ultimate Guitar\. \(Songsterr: 10 pages, 4 tab pages, 4 of the right kind; Ultimate Guitar: 10 pages, 3 tab pages, 3 of the right kind\. Closest: .*\(title 0, artist 50\).*\)$/);
-  assert.match(r.detail, /Closest: (Songsterr|Ultimate Guitar) "[^"]+" by "Tom Petty" \(title 0, artist 50\)/);
-});
-
-test('the message tells a wrong-kind answer from an empty one, and names a site whose search failed', async () => {
-  let r = await lookupTabs(fake(bySite).doFetch, 'k', TYPED, 'Tom Petty', 'guitar');
-  assert.match(r.note, /Ultimate Guitar: 10 pages, 3 tab pages, 0 of the right kind/);
-  assert.ok(!/Closest/.test(r.note), 'no closest page when no page is of the right kind');
-  r = await lookupTabs(fake((b) => (b.include_domains[0] === 'songsterr.com' ? { status: 500 } : { status: 200, results: [] })).doFetch, 'k', TYPED, 'Tom Petty', 'bass');
-  assert.match(r.note, /Songsterr: search failed \(500\); Ultimate Guitar: 0 pages, 0 tab pages, 0 of the right kind\./);
   assert.equal(r.cacheable, false);
+  assert.match(r.note, /^DuckDuckGo did not give the server a usable answer \(403 and 403\)\. The "Open best match" links below use your own phone instead\.$/);
+  r = await lookupTabs(fakeDdg(() => new Error('network')).doFetch, TYPED, 'Tom Petty', 'bass');
+  assert.equal(r.cacheable, false);
+  assert.match(r.note, /not reached/);
 });
 
-test('a successful answer keeps the same explanation in `detail` (for the function logs) and shows no message', async () => {
-  const r = await lookupTabs(fake(bySite).doFetch, 'k', TYPED, BAND, 'bass');
-  assert.equal(r.note, undefined);
-  assert.match(r.detail, /^Songsterr: 10 pages, 4 tab pages, 4 of the right kind; Ultimate Guitar: 10 pages, 3 tab pages, 3 of the right kind\. Closest: /);
+test('a site\'s search that lands on the other site\'s page is not counted twice', async () => {
+  const r = await lookupTabs(fakeDdg(bySite({ 'songsterr.com': redirect(UG_BASS), 'tabs.ultimate-guitar.com': redirect(UG_BASS) })).doFetch, TYPED, 'Tom Petty', 'bass');
+  assert.deepEqual(r.candidates.map((x) => x.id), ['ug:94700']);
+  assert.match(r.detail, /Songsterr: top result was not a tab page/);
 });

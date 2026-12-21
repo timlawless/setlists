@@ -1,11 +1,12 @@
 // Supabase Edge Function: find-progression-link
-// Finds the actual tab pages for a song on Songsterr and Ultimate Guitar, for the Guitar chords and Bass line boxes in Song Details.
-// It asks the Tavily web-search API (a keyed service with a free monthly allowance) for pages on those two sites, keeps only addresses
-// that really are a tab, chords or bass page, scores them against the typed title and artist, and returns a short list. It never
-// fetches the pages themselves and never returns tab notation or lyrics. Songsterr's own search API is not used: it refuses requests
-// from Supabase (429, then 403).
-// Needs the secret TAVILY_API_KEY (Supabase, Edge Functions, Secrets). Deploy as find-progression-link with Verify JWT OFF;
-// this function validates the signed-in user itself.
+// Finds the best-matching tab page for a song on Songsterr and on Ultimate Guitar, for the Guitar chords and Bass line boxes in Song Details.
+// For each site it asks DuckDuckGo the "ducky" (I'm feeling ducky) question, which answers with a redirect to the top search result, and
+// reads where that redirect points. It then checks that the address really is a tab, chords or bass page of the right kind, and that the
+// title and artist in the address match what was typed. Only a page that passes is returned, so the app can offer Open and Use.
+// It never fetches the pages themselves and never returns tab notation or lyrics. No API key is needed.
+// Songsterr's own search API is not used (it refuses requests from Supabase) and neither is a paid search service (free allowances ran out).
+// DuckDuckGo has no official API for this: if it ever refuses the server, the app falls back to links opened from the person's own phone.
+// Deploy as find-progression-link with Verify JWT OFF; this function validates the signed-in user itself.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const cors = {
@@ -18,14 +19,11 @@ const json = (body: unknown, status = 200) =>
 
 // BEGIN ranking (no Deno and no imports: test/progression-ranking.test.mjs loads this exact block and drives it with recorded answers)
 type Candidate = { id: string; source: string; kind: string; track: string; title: string; artist: string; url: string; note: string; views: number };
-type Page = { source: string; kind: string; title: string; artist: string; url: string; id: string; version: number; views: number };
+type Page = { source: string; kind: string; url: string; id: string; artistText: string; titleText: string; slugText: string };
 
+const UA = 'SetlistApp/1.0 (+https://timlawless.github.io/setlists/)';
 const base = (v: unknown): string =>
   String(v ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
-const norm = (v: unknown): string => base(v).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-const slug = (v: unknown): string => norm(v).replace(/\s+/g, '-').replace(/^-|-$/g, '');
-const decode = (v: unknown): string =>
-  String(v ?? '').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const unslug = (s: string): string => s.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
 const titleCase = (s: string): string => s.replace(/\b[a-z]/g, (c) => c.toUpperCase());
 // Words are compared loosely so spelling differences do not hide the right song: "&" is "and", apostrophes disappear,
@@ -65,115 +63,106 @@ function scoreArtist(actual: string, wanted: string): number {
 // "Tom Petty and the Heartbreakers" is searched as "Tom Petty": pages are filed under either name.
 const mainArtist = (artist: string): string => artist.split(/\s+(?:and the|& the|feat\.?|ft\.?|featuring|with)\s+/i)[0].trim() || artist;
 
-// Which kind of page an address is. Only real tab, chords and bass pages are kept; search pages, artist pages,
-// forum threads, paid sheet music and other sites are not tab pages and never pass.
-function parsePage(r: any): Page | null {
-  const url = String(r?.url ?? '').split(/[?#]/)[0];
-  const text = decode(`${r?.title ?? ''} ${r?.content ?? ''}`);
+// ---- reading an address: which site and which kind of page it is (addresses that are not tab pages never pass)
+function pageFromUrl(raw: string): Page | null {
+  const url = String(raw ?? '').split(/[?#]/)[0].replace(/\/$/, '');
   let m = /^https:\/\/www\.songsterr\.com\/a\/wsa\/([a-z0-9-]+?)-(bass-tab|drum-tab|tab)-s(\d+)$/.exec(url);
-  if (m) {
-    if (m[2] === 'drum-tab') return null;
-    const t = /^(.*?)\s+(?:Bass\s+)?Tab by /i.exec(decode(r?.title));
-    const songTitle = t ? t[1].trim() : '';
-    if (!songTitle) return null;
-    const titleSlug = slug(songTitle);
-    // the address is artist-title: the artist is what is left once the title (from the page title) is taken off the end
-    if (!m[1].endsWith('-' + titleSlug)) return null;
-    const artist = unslug(m[1].slice(0, -(titleSlug.length + 1)));
-    return { source: 'Songsterr', kind: m[2] === 'bass-tab' ? 'Bass tab' : 'Guitar tab', title: songTitle, artist: titleCase(artist), url, id: `songsterr:${m[3]}`, version: 1, views: 0 };
-  }
+  if (m) return m[2] === 'drum-tab' ? null : { source: 'Songsterr', kind: m[2] === 'bass-tab' ? 'Bass tab' : 'Guitar tab', url, id: `songsterr:${m[3]}`, artistText: '', titleText: '', slugText: m[1] };
   m = /^https:\/\/tabs\.ultimate-guitar\.com\/tab\/([a-z0-9_-]+)\/([a-z0-9-]+)-(chords|tabs|bass)-(\d+)$/.exec(url);
-  if (m) {
-    const ver = /\(ver (\d+)\)/i.exec(text), views = /([\d,]{1,12})\s+views/i.exec(text);
-    return {
-      source: 'Ultimate Guitar', kind: m[3] === 'bass' ? 'Bass tab' : m[3] === 'tabs' ? 'Guitar tab' : 'Chords',
-      title: titleCase(unslug(m[2])), artist: titleCase(unslug(m[1])), url, id: `ug:${m[4]}`,
-      version: ver ? Number(ver[1]) : 1, views: views ? Number(views[1].replace(/,/g, '')) : 0,
-    };
-  }
+  if (m) return { source: 'Ultimate Guitar', kind: m[3] === 'bass' ? 'Bass tab' : m[3] === 'tabs' ? 'Guitar tab' : 'Chords', url, id: `ug:${m[4]}`, artistText: unslug(m[1]), titleText: unslug(m[2]), slugText: '' };
   return null;
 }
-
-// Scores every page in the search answers and returns at most four: the best two from each site, taking turns (Songsterr first).
-function rankPages(results: any[], title: string, artist: string, instrument: string): Candidate[] {
-  const bass = instrument === 'bass', typed = decode(title).replace(/\u2019/g, "'").trim();
-  const seen = new Set<string>();
-  const scored = (Array.isArray(results) ? results : []).map((r, order) => ({ p: parsePage(r), order }))
-    .filter((x) => x.p && (bass ? x.p.kind === 'Bass tab' : x.p.kind !== 'Bass tab'))
-    .map((x) => {
-      const p = x.p as Page, t = scoreTitle(p.title, title), a = scoreArtist(p.artist, artist);
-      return { ...p, order: x.order, titleScore: t.score, artistScore: a, score: t.score + a - (t.variant ? 20 : 0), exact: p.title === typed, kindRank: p.kind === 'Chords' ? 0 : 1 };
-    })
-    .filter((x) => x.titleScore >= 20 && x.artistScore >= 30 && x.score >= 60)
-    // best match first; for guitar, chords before a tab; the original version before "(ver 2)"; the more viewed; the typed spelling; then the search service's own order
-    .sort((a, b) => b.score - a.score || a.kindRank - b.kindRank || a.version - b.version || b.views - a.views || Number(b.exact) - Number(a.exact) || a.order - b.order)
-    .filter((x) => (seen.has(x.url) ? false : (seen.add(x.url), true)));
-  const best = (source: string) => scored.filter((x) => x.source === source).slice(0, 2);
-  const s = best('Songsterr'), u = best('Ultimate Guitar'), picked = [];
-  for (let i = 0; i < 2; i++) { if (s[i]) picked.push(s[i]); if (u[i]) picked.push(u[i]); }
-  return picked.map((x) => ({
-    id: x.id, source: x.source, kind: x.kind, track: x.kind, title: x.title, artist: x.artist, url: x.url, views: x.views,
-    note: [x.version > 1 ? `ver ${x.version}` : '', x.views ? `${x.views.toLocaleString('en-US')} views` : ''].filter(Boolean).join(' · '),
-  }));
+type Verdict = { ok: boolean; why: string; title: string; artist: string; titleScore: number; artistScore: number };
+// Does this page match the typed song? A Songsterr address is artist-title in one piece, so every split point is tried and the best one kept.
+function judge(p: Page, title: string, artist: string): Verdict {
+  const tries: { a: string; t: string }[] = p.slugText
+    ? (() => { const tokens = unslug(p.slugText).split(' '); return tokens.slice(1).map((_, i) => ({ a: tokens.slice(0, i + 1).join(' '), t: tokens.slice(i + 1).join(' ') })); })()
+    : [{ a: p.artistText, t: p.titleText }];
+  let best: Verdict = { ok: false, why: 'the address does not name a song', title: '', artist: '', titleScore: 0, artistScore: 0 }, bestTotal = -1;
+  for (const x of tries) {
+    const t = scoreTitle(x.t, title), a = scoreArtist(x.a, artist), total = t.score + a - (t.variant ? 20 : 0);
+    if (total <= bestTotal) continue;
+    bestTotal = total;
+    const why = t.variant ? 'a live, cover or other version' : t.score < 20 ? 'a different song' : a < 30 ? 'a different artist' : total < 60 ? 'not a close enough match' : '';
+    best = { ok: !why, why, title: titleCase(x.t), artist: titleCase(x.a), titleScore: t.score, artistScore: a };
+  }
+  return best;
 }
 
-// ---- asking Tavily: one search per site, in parallel; a failure of one site still lets the other's pages through
-type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{ status: number; ok: boolean; json(): Promise<any> }>;
+// ---- asking DuckDuckGo where its "ducky" redirect points
+type Reply = { status: number; headers: { get(name: string): string | null }; text(): Promise<string> };
+type FetchLike = (url: string, init: { method: string; redirect: string; headers: Record<string, string>; signal?: AbortSignal }) => Promise<Reply>;
+type Resolved = { target: string | null; status: number; trail: string };
 type Lookup = { candidates: Candidate[]; note?: string; detail: string; cacheable: boolean; status: number };
 const SITES = [
-  { name: 'Songsterr', domains: ['songsterr.com', 'www.songsterr.com'] },
-  { name: 'Ultimate Guitar', domains: ['ultimate-guitar.com', 'tabs.ultimate-guitar.com'] },
+  { name: 'Songsterr', host: 'songsterr.com' },
+  { name: 'Ultimate Guitar', host: 'tabs.ultimate-guitar.com' },
 ];
 function queryFor(site: string, title: string, artist: string, instrument: string): string {
   const t = stripBrackets(title).replace(/\s+/g, ' ').trim() || title, a = mainArtist(artist);
-  if (instrument === 'bass') return `${t} ${a} bass tab`;
-  return site === 'Ultimate Guitar' ? `${t} ${a} chords` : `${t} ${a} guitar tab`;
+  const host = SITES.find((s) => s.name === site)?.host ?? '';
+  const what = instrument === 'bass' ? 'bass tab' : site === 'Ultimate Guitar' ? 'chords' : 'guitar tab';
+  return `${t} ${a} ${what} site:${host}`;
 }
-async function tavilySearch(doFetch: FetchLike, key: string, query: string, domains: string[], signal?: AbortSignal): Promise<{ status: number; results: any[] }> {
-  const r = await doFetch('https://api.tavily.com/search', {
-    method: 'POST', signal,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-    // basic depth costs 1 credit whatever the number of results (20 is the most); include_domains is a hard filter on the sites
-    body: JSON.stringify({ query, search_depth: 'basic', max_results: 20, include_domains: domains, include_answer: false, include_raw_content: false }),
-  });
-  let results: any[] = [];
-  if (r.ok) { try { const data = await r.json(); results = Array.isArray(data?.results) ? data.results : []; } catch { results = []; } }
-  return { status: r.status, results };
+// Search engines sometimes send the person through their own address first; this finds the real destination inside it.
+function unwrap(u: string): string {
+  try {
+    const x = new URL(u);
+    if (/(^|\.)duckduckgo\.com$/.test(x.hostname) && x.searchParams.get('uddg')) return x.searchParams.get('uddg') as string;
+    if (/(^|\.)google\.[a-z.]+$/.test(x.hostname) && x.pathname === '/url') return x.searchParams.get('url') || x.searchParams.get('q') || u;
+  } catch { /* not an address */ }
+  return u;
 }
-function failureNote(status: number): string {
-  if (!status) return 'The tab search service could not be reached; the search links below still work.';
-  if (status === 401 || status === 403) return `The tab search service did not accept the key (${status}). Check the TAVILY_API_KEY secret. The search links below still work.`;
-  if (status === 429) return 'The tab search service is busy right now (429). Try again in a minute; the search links below still work.';
-  return `The tab search service returned ${status}; use the search links below instead.`;
+function fromBody(body: string): string | null {
+  const meta = /<meta[^>]+http-equiv=["']refresh["'][^>]*content=["'][^"']*url=([^"']+)["']/i.exec(body);
+  if (meta) return meta[1].replace(/&amp;/g, '&');
+  const uddg = /uddg=([^&"'\s<]+)/.exec(body);
+  if (uddg) { try { return decodeURIComponent(uddg[1]); } catch { return null; } }
+  const js = /location\.(?:replace|assign)\(\s*["']([^"']+)["']|location\.href\s*=\s*["']([^"']+)["']/.exec(body);
+  return js ? (js[1] ?? js[2]).replace(/\\u0026/g, '&').replace(/\\\//g, '/') : null;
 }
-// A plain-words account of what the searches found, for the grey line when nothing matches and for the function logs:
-// how many pages came back, how many were tab pages, how many of the right kind, and the closest pages with their scores.
-function explain(answers: { site: string; status: number; results: any[] }[], title: string, artist: string, instrument: string): string {
-  const bass = instrument === 'bass', close: { text: string; total: number }[] = [];
-  const parts = answers.map((a) => {
-    if (a.status !== 200) return `${a.site}: search failed (${a.status || 'not reached'})`;
-    const pages = a.results.map(parsePage).filter(Boolean) as Page[];
-    const right = pages.filter((p) => (bass ? p.kind === 'Bass tab' : p.kind !== 'Bass tab'));
-    for (const p of right) {
-      const t = scoreTitle(p.title, title).score, ar = scoreArtist(p.artist, artist);
-      close.push({ total: t + ar, text: `${p.source} "${p.title}" by "${p.artist}" (title ${t}, artist ${ar})` });
-    }
-    return `${a.site}: ${a.results.length} pages, ${pages.length} tab pages, ${right.length} of the right kind`;
-  });
-  const best = close.sort((x, y) => y.total - x.total).slice(0, 2).map((c) => c.text);
-  return `${parts.join('; ')}.${best.length ? ' Closest: ' + best.join('; ') + '.' : ''}`;
+async function resolveDucky(doFetch: FetchLike, query: string, signal?: AbortSignal): Promise<Resolved> {
+  let url = `https://duckduckgo.com/?q=${encodeURIComponent('!ducky ' + query)}`;
+  const trail: string[] = [];
+  for (let hop = 0; hop < 4; hop++) {
+    const r = await doFetch(url, { method: 'GET', redirect: 'manual', headers: { 'User-Agent': UA, Accept: 'text/html,*/*' }, signal });
+    trail.push(String(r.status));
+    let next: string | null = null;
+    if (r.status >= 300 && r.status < 400) next = r.headers.get('location');
+    else if (r.status === 200) next = fromBody((await r.text().catch(() => '')).slice(0, 40000));
+    if (!next) return { target: null, status: r.status, trail: trail.join(' > ') };
+    let abs: string;
+    try { abs = unwrap(new URL(next, url).toString()); } catch { return { target: null, status: r.status, trail: trail.join(' > ') }; }
+    const host = new URL(abs).hostname;
+    if (!/(^|\.)duckduckgo\.com$/.test(host) && !/(^|\.)google\./.test(host)) return { target: abs.replace(/^http:/, 'https:'), status: r.status, trail: trail.join(' > ') };
+    url = abs; // still on the search engine's own address: follow once more
+  }
+  return { target: null, status: 0, trail: trail.join(' > ') };
 }
-async function lookupTabs(doFetch: FetchLike, key: string, title: string, artist: string, instrument: string, signal?: AbortSignal): Promise<Lookup> {
+
+async function lookupTabs(doFetch: FetchLike, title: string, artist: string, instrument: string, signal?: AbortSignal): Promise<Lookup> {
+  const wantBass = instrument === 'bass';
   const answers = await Promise.all(SITES.map((s) =>
-    tavilySearch(doFetch, key, queryFor(s.name, title, artist, instrument), s.domains, signal).catch(() => ({ status: 0, results: [] as any[] }))));
-  const failed = answers.filter((a) => a.status !== 200);
-  if (failed.length === answers.length) return { candidates: [], cacheable: false, status: failed[0].status, note: failureNote(failed[0].status), detail: '' };
-  const candidates = rankPages(answers.flatMap((a) => (a.status === 200 ? a.results : [])), title, artist, instrument);
-  const detail = explain(answers.map((a, i) => ({ site: SITES[i].name, status: a.status, results: a.results })), title, artist, instrument);
-  return {
-    candidates, cacheable: failed.length === 0, status: 200, detail,
-    note: candidates.length ? undefined : `No close tab page was found on Songsterr or Ultimate Guitar. (${detail})`,
-  };
+    resolveDucky(doFetch, queryFor(s.name, title, artist, instrument), signal).catch(() => ({ target: null, status: 0, trail: 'not reached' } as Resolved))));
+  const candidates: Candidate[] = [], notes: string[] = [];
+  answers.forEach((a, i) => {
+    const site = SITES[i].name;
+    if (!a.target) { notes.push(`${site}: DuckDuckGo gave no redirect (${a.trail || a.status})`); return; }
+    const p = pageFromUrl(a.target);
+    if (!p || p.source !== site) { notes.push(`${site}: top result was not a tab page (${new URL(a.target).hostname})`); return; }
+    if (wantBass ? p.kind !== 'Bass tab' : p.kind === 'Bass tab') { notes.push(`${site}: top result was a ${p.kind.toLowerCase()}, not the kind asked for`); return; }
+    const v = judge(p, title, artist);
+    if (!v.ok) { notes.push(`${site}: top result "${v.title}" by "${v.artist}" was ${v.why} (title ${v.titleScore}, artist ${v.artistScore})`); return; }
+    notes.push(`${site}: ${v.title} by ${v.artist} accepted`);
+    candidates.push({ id: p.id, source: p.source, kind: p.kind, track: p.kind, title: v.title, artist: v.artist, url: p.url, views: 0, note: '' });
+  });
+  const detail = notes.join('; ');
+  const gotAny = answers.some((a) => a.target);
+  if (!gotAny) {
+    const status = answers[0].status || answers[1].status;
+    return { candidates: [], cacheable: false, status, detail, note: `DuckDuckGo did not give the server a usable answer (${answers.map((a) => a.trail).join(' and ') || 'no reply'}). The "Open best match" links below use your own phone instead.` };
+  }
+  return { candidates, cacheable: true, status: 200, detail, note: candidates.length ? undefined : `No close tab page was found. (${detail})` };
 }
 // END ranking
 
@@ -195,25 +184,22 @@ Deno.serve(async (req) => {
   const instrument = body.instrument === 'bass' ? 'bass' : 'guitar';
   if (!title || !artist) return json({ candidates: [], note: 'A song title and artist are needed.' });
 
-  const apiKey = Deno.env.get('TAVILY_API_KEY');
-  if (!apiKey) return json({ candidates: [], source: 'Tavily', note: 'The tab search is not set up yet (the TAVILY_API_KEY secret is missing). The search links below still work.' });
-
   const key = `${instrument}|${title}|${artist}`.toLowerCase();
   const cached = cache.get(key);
-  if (cached && Date.now() - cached.at < cached.ttl) return json({ candidates: cached.candidates, source: 'Tavily' });
+  if (cached && Date.now() - cached.at < cached.ttl) return json({ candidates: cached.candidates, source: 'DuckDuckGo' });
 
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 15000);
   try {
-    const result = await lookupTabs(fetch as FetchLike, apiKey, title, artist, instrument, ctl.signal);
+    const result = await lookupTabs(fetch as unknown as FetchLike, title, artist, instrument, ctl.signal);
     // visible in the Supabase function logs (Edge Functions, find-progression-link, Logs)
-    console.log(`find-progression-link: ${instrument} "${title}" / "${artist}": search service ${result.status}, ${result.candidates.length} result(s). ${result.detail}`);
+    console.log(`find-progression-link: ${instrument} "${title}" / "${artist}": ${result.candidates.length} result(s). ${result.detail}`);
     if (result.cacheable) {
       if (cache.size > 300) cache.delete(cache.keys().next().value as string);
       cache.set(key, { at: Date.now(), ttl: result.candidates.length ? TTL_FOUND : TTL_EMPTY, candidates: result.candidates });
     }
-    return json({ candidates: result.candidates, source: 'Tavily', note: result.note });
+    return json({ candidates: result.candidates, source: 'DuckDuckGo', note: result.note });
   } catch (error) {
-    return json({ candidates: [], source: 'Tavily', note: (error as Error).name === 'AbortError' ? 'The tab search took too long to answer.' : 'The tab search is temporarily unavailable.' });
+    return json({ candidates: [], source: 'DuckDuckGo', note: (error as Error).name === 'AbortError' ? 'The tab lookup took too long to answer.' : 'The tab lookup is temporarily unavailable.' });
   } finally { clearTimeout(timer); }
 });

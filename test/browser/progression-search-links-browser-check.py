@@ -40,7 +40,11 @@ def setf(pg, art, field, value):
 def find(pg, art, view):
     pg.click(art + ' [data-a="pv"][data-view="%s"]' % view); pg.wait_for_timeout(200)
     pg.click(art + ' [data-a="progfind"]'); pg.wait_for_timeout(900)
-    return pg.evaluate("""(a) => [...document.querySelectorAll(a + ' [data-prog-links] li')].map(li => ({ text: li.innerText.replace(/\\s+/g, ' ').trim(), href: (li.querySelector('a') || {}).href || '' })).filter(x => x.href)""", art)
+    rows = pg.evaluate("""(a) => [...document.querySelectorAll(a + ' [data-prog-links] li')].map(li => ({ text: li.innerText.replace(/\\s+/g, ' ').trim(), href: (li.querySelector('a') || {}).href || '', target: (li.querySelector('a') || {}).target || '', rel: (li.querySelector('a') || {}).rel || '' })).filter(x => x.href)""", art)
+    BEST[:] = [x for x in rows if urlparse(x['href']).netloc == 'duckduckgo.com']
+    return [x for x in rows if urlparse(x['href']).netloc != 'duckduckgo.com']
+
+BEST = []   # the "Open best match" links of the last Find (kept apart from the search links)
 
 def q_of(href): return parse_qs(urlparse(href).query).get('q', parse_qs(urlparse(href).query).get('search_query', ['']))[0]
 
@@ -60,6 +64,10 @@ def main():
             check(tag + '1d no search has quotation marks in it', not any('"' in q_of(x['href']) for x in r), [q_of(x['href']) for x in r])
             check(tag + '1e the lookup being unavailable is said, and the links are still there', 'unavailable' in pg.evaluate("document.querySelector('%s [data-prog-links]').innerText" % art) and len(r) == 4)
 
+            check(tag + '1g guitar: two "Open best match" links come first, worded for Songsterr and Ultimate Guitar', [x['text'].split(' The top')[0] for x in BEST] == ['Open best Songsterr match: guitar tab', 'Open best Ultimate Guitar match: chords'], [x['text'] for x in BEST])
+            check(tag + '1h they are DuckDuckGo "ducky" addresses for the song on each site', [q_of(x['href']) for x in BEST] == ["!ducky Runnin' Down a Dream Tom Petty guitar tab site:songsterr.com", "!ducky Runnin' Down a Dream Tom Petty chords site:tabs.ultimate-guitar.com"], [q_of(x['href']) for x in BEST])
+            check(tag + '1i they warn that the result is not checked, and open safely in a new tab', all('not checked' in x['text'] and x['target'] == '_blank' and 'noopener' in x['rel'] and 'Open best match' in x['text'] for x in BEST), [x['text'] for x in BEST])
+
             r = find(pg, art, 'bass')
             check(tag + '2a bass view: four search links, in this order (the YouTube lesson search is kept)', [x['text'].split(' Search results')[0].split(' Video search')[0] for x in r] == ['Search Google: bass tab', 'Search Ultimate Guitar: bass tabs', 'Search Songsterr: bass tabs', 'Search YouTube: bass lesson'], [x['text'] for x in r])
             check(tag + '2b the first is the plain search a person would type', q_of(r[0]['href']) == "Runnin' Down a Dream, Tom Petty bass tab", r[0]['href'])
@@ -67,12 +75,14 @@ def main():
             check(tag + '2d the YouTube search is the one that was already there', urlparse(r[3]['href']).netloc == 'www.youtube.com' and q_of(r[3]['href']) == "Runnin' Down a Dream Tom Petty bass line lesson", r[3]['href'])
             check(tag + '2e every link opens in a new tab safely', pg.evaluate("(a) => [...document.querySelectorAll(a + ' [data-prog-links] a')].every(x => x.target === '_blank' && /noopener/.test(x.rel))", art))
 
+            check(tag + '2g bass: the best-match links ask for bass tabs on each site', [q_of(x['href']) for x in BEST] == ["!ducky Runnin' Down a Dream Tom Petty bass tab site:songsterr.com", "!ducky Runnin' Down a Dream Tom Petty bass tab site:tabs.ultimate-guitar.com"], [q_of(x['href']) for x in BEST])
+
             setf(pg, art, 'title', 'Mustang Sally (Live) feat. Someone'); setf(pg, art, 'artist', 'Wilson Pickett (with the Band)')
             r = find(pg, art, 'bass')
-            check(tag + '3 extras like (Live), feat. and with are tidied out of the search', q_of(r[0]['href']) == 'Mustang Sally, Wilson Pickett bass tab', q_of(r[0]['href']))
+            check(tag + '3 extras like (Live), feat. and with are tidied out of the search and the best-match links', q_of(r[0]['href']) == 'Mustang Sally, Wilson Pickett bass tab' and q_of(BEST[0]['href']) == '!ducky Mustang Sally Wilson Pickett bass tab site:songsterr.com', (q_of(r[0]['href']), q_of(BEST[0]['href'])))
 
             setf(pg, art, 'artist', ''); r = find(pg, art, 'bass')
-            check(tag + '4 with no artist it asks for one and shows no links', len(r) == 0 and 'artist' in pg.evaluate("document.querySelector('#toast').textContent").lower(), pg.evaluate("document.querySelector('#toast').textContent"))
+            check(tag + '4 with no artist it asks for one and shows no links', len(r) == 0 and len(BEST) == 0 and 'artist' in pg.evaluate("document.querySelector('#toast').textContent").lower(), pg.evaluate("document.querySelector('#toast').textContent"))
             check(tag + '5 no JavaScript errors', not errs, errs); ctx.close()
         b.close()
     server.shutdown()
