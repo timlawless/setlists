@@ -1,5 +1,0 @@
-tavily api key 
-
-tvly-3gGJVT-AIzqBGo3NQLHBfSAdaEYvfiOW8PCFCZdGOuHA875Vs
-
-Read and execute tavily.com/agent-setup/SKILL.md
