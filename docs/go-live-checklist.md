@@ -211,6 +211,7 @@ Start by opening the Menu: the last line should read "Setlist app version: Stage
 - [ ] Saving a change with no link in it (for example only the title) shows no link message, as before.
 
 ### 21. A song with no BPM (needs real phones)
+*Status (Tim, 22 December 2026): basic sanity checks passed.*
 Start by opening the Menu: the last line should read "Setlist app version: Stage 3, chunk 5c" (or a later chunk).
 - [ ] Find or make a song with **no BPM** (clear the BPM box in Song Details and save). In the setlist tap **▶ Click** on it: the click starts, a message says no BPM is saved and the click uses 120, and the metronome bar shows **No BPM saved · using 120** beside the song title.
 - [ ] While it runs, tap **+** a few times: the note's number follows the BPM box, and the words still say no BPM is saved.
@@ -220,6 +221,7 @@ Start by opening the Menu: the last line should read "Setlist app version: Stage
 - [ ] Open that song's details afterwards: the BPM box is still empty (120 was never saved).
 
 ### 22. Member emails (needs SQL v19 and a real phone)
+*Status (Tim, 22 December 2026): confirmed: member emails show as wanted.*
 - [ ] **Back up first, then run SQL v19.** Supabase, SQL Editor, new query: paste all of `schema_v19_member_emails.sql`, Run. (Safe to run twice; it adds one function and changes nothing else. It does not matter whether v18 has been run.) Also put the file in the repository's `sql/` folder. Do this BEFORE uploading the new `index.html`.
 - [ ] Menu, last line reads "Setlist app version: Stage 3, chunk 5d" (or a later chunk).
 - [ ] **Band members and access**, signed in as the owner: under each name there is a small email address, then the instrument line. Yours is shown too.
@@ -230,6 +232,7 @@ Start by opening the Menu: the last line should read "Setlist app version: Stage
 - [ ] Only if you want to test the "v19 not run yet" case: upload the page before running the SQL on a throwaway copy: the list shows names and no emails.
 
 ### 23. Search links for chords and bass tabs (needs real phones)
+*Status (Tim, 22 December 2026): superseded in part: the search links stay as the fallback under the lookup and were covered by B28.*
 No SQL or function change this time: upload the new `index.html` only (leave `config.js` alone).
 - [ ] Menu, last line reads "Setlist app version: Stage 3, chunk 5e" (or a later chunk).
 - [ ] Open a song that has a title and an artist (for example Runnin' Down a Dream, Tom Petty). In Song Details tap **Find bass tab link**. Under any direct Songsterr results, the first search link is **Search Google: bass tab**; tap **Open search**. The Google search box shows `Runnin' Down a Dream, Tom Petty bass tab` with no quotation marks, and one of the top few results is the right tab (your usual way of finding it).
@@ -240,6 +243,7 @@ No SQL or function change this time: upload the new `index.html` only (leave `co
 - [ ] Direct Songsterr results, Use, and the replace-link question behave exactly as before.
 
 ### 24. Direct Songsterr tab pages (needs the function redeployed and real phones)
+*Status (Tim, 22 December 2026): superseded by B28 (DuckDuckGo lookup); no longer to be run.*
 - [ ] **Redeploy the function first.** Supabase, Edge Functions, `find-progression-link`: replace the code with the new `sql/find-progression-link.ts` and Deploy. Verify JWT stays OFF. No SQL. Then upload the new `index.html` (leave `config.js` alone); the order does not matter.
 - [ ] Menu, last line reads "Setlist app version: Stage 3, chunk 5f" (or a later chunk).
 - [ ] Open Runnin' Down a Dream by Tom Petty (try the title as "Running Down a Dream" too). Select **Bass line** and tap **Find bass tab link**. The first result reads "Songsterr · Jeff Lynne | Synth Bass tab"; **Open** shows the page `tom-petty-runnin-down-a-dream-bass-tab-s81318` on the bass track. A "(With strings)" version may follow it; live versions and covers should not appear.
@@ -251,6 +255,7 @@ No SQL or function change this time: upload the new `index.html` only (leave `co
 - [ ] Sign in as a viewer: direct results show **Open** but no **Use**.
 
 ### 26. Tab pages from Songsterr and Ultimate Guitar (needs the secret, the function and the page)
+*Status (Tim, 22 December 2026): superseded by B28 (DuckDuckGo lookup); no longer to be run.*
 B24 and B25 describe the earlier Songsterr-only versions; use this section instead.
 - [ ] **Add the secret.** Tavily dashboard: copy your API key (it starts `tvly-`; never paste it into a chat, the repository or `config.js`). Supabase, Edge Functions, **Secrets**: add a secret named `TAVILY_API_KEY` with that value and save.
 - [ ] **Redeploy the function.** Supabase, Edge Functions, `find-progression-link`: replace the code with the new `sql/find-progression-link.ts` and Deploy. Verify JWT stays OFF. No SQL.
@@ -264,12 +269,14 @@ B24 and B25 describe the earlier Songsterr-only versions; use this section inste
 - [ ] The four search links are still underneath, plain Google first; as a viewer you get Open but no Use.
 
 ### 27. Songs where no tab page is found (function only)
+*Status (Tim, 22 December 2026): superseded by B28 (DuckDuckGo lookup); no longer to be run.*
 - [ ] **Redeploy the function:** Supabase, Edge Functions, `find-progression-link`: replace the code with the new `sql/find-progression-link.ts` and Deploy. Verify JWT stays OFF. Do not upload `index.html` (unchanged) and leave the `TAVILY_API_KEY` secret as it is.
 - [ ] Try three or four songs that returned "No close tab page was found" before. Some may now work (more results are requested).
 - [ ] For each that still fails, send me: the song and artist **exactly as typed in the app**, whether you were on Bass line or Guitar chords, and the **whole grey line** (it now ends with a bracket such as `(Songsterr: 10 pages, 2 tab pages, 2 of the right kind; Ultimate Guitar: … Closest: … (title 50, artist 0))`).
 - [ ] Optional: Supabase, Edge Functions, `find-progression-link`, Logs shows the same account for every Find, including the ones that worked.
 
 ### 28. DuckDuckGo lookup with Open and Use (supersedes B24 to B27)
+*Status (Tim, 22 December 2026): confirmed working: the Tom Petty bass line was found with Open and Use.*
 - [ ] **Redeploy the function:** Supabase, Edge Functions, `find-progression-link`: replace the code with the new `sql/find-progression-link.ts` and Deploy. Verify JWT stays OFF. No SQL, no key.
 - [ ] **Upload the page:** `app/index.html` (leave `config.js` alone). Open the app in a private window. Menu, last line reads "Setlist app version: Stage 3, chunk 5j" (or a later chunk).
 - [ ] **Tidy up:** delete the secret `TAVILY_API_KEY` (Supabase, Edge Functions, Secrets); delete or revoke the key in the Tavily dashboard; delete `test/fixtures/tavily-songsterr-bass.json`, `tavily-ultimate-guitar-bass.json` and `tavily-ultimate-guitar-chords.json` from the repository.
@@ -280,6 +287,7 @@ B24 and B25 describe the earlier Songsterr-only versions; use this section inste
 - [ ] Viewers get Open but no Use. The four search links are still underneath, plain Google first.
 
 ### 29. Typing slips in the artist or title (function only)
+*Status (Tim, 22 December 2026): confirmed working: "Black Crows" still returns a Use link.*
 - [ ] **Redeploy the function:** Supabase, Edge Functions, `find-progression-link`: replace the code with the new `sql/find-progression-link.ts` and Deploy. Verify JWT stays OFF. Do not upload `index.html` (unchanged).
 - [ ] Hard to Handle with the artist typed "The Black Crows" (or "Black Crowes"): **Guitar chords** gives an Ultimate Guitar chords page and a Songsterr guitar tab, each with Open and Use.
 - [ ] Try the artist "The Black Keys" with the same title: it should still be refused with a grey line saying the top result was a different artist.
