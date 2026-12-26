@@ -88,8 +88,10 @@ The earlier plan is kept below (steps 1 to 7) with the outcome of each step, so 
    longer depends on it: without a key, the function uses Song Finder. Song Finder is new, rate-limited per address and
    covers less-known songs unevenly, so test it from your side and keep the GetSongBPM application going.
 2. **Email sending.** Password reset, sign-in codes and sign-up confirmation need a custom email service in Supabase
-   (the built-in sender only reaches team members and allows about 2 emails an hour). Then paste in the three email
-   templates and, last, switch Confirm email on.
+   (the built-in sender only reaches team members and allows about 2 emails an hour). Step-by-step guide, written
+   23 December 2026: `docs/email-setup.md` (a dedicated Gmail account as the sender, the three email templates showing a
+   6-digit code, and a test routine). Decision recorded there: **Confirm email stays OFF**, because an invitation link
+   expects one step to sign up and join the band.
 3. **Install the v7 update** (SQL v7 and the new page) and test reset, sign-in codes and the logo.
 4. **Install the offline editing and flash safety update** (one `index.html`, no SQL) and test it with the connection switched off.
 5. **Install the sign-up, invite and install-help update** (one `index.html`, no SQL) and run checklist sections B5 and B6 before the first band starts.
