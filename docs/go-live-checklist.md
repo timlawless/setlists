@@ -310,6 +310,6 @@ B24 and B25 describe the earlier Songsterr-only versions; use this section inste
 - **Keep the project active.** A free Supabase project pauses after a week without use.
 
 ## E. Later
-Email sending with a domain you own, the three email templates, Confirm email on, and then testing sign-in codes and reset.
+Email sending: follow `docs/email-setup.md` (a dedicated Gmail account as the sender, the three email templates, then test sign-in codes and reset). A domain of your own is optional and only needed if Gmail's limits are ever outgrown. Confirm email stays off.
 When email is set up, use the root address as the Site URL in Supabase. If you contact GetSongBPM again, give them the root
 address: the link back to them is on that page.
